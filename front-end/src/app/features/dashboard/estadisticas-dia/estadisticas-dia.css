@@ -325,3 +325,66 @@
 .error-card p {
     color: #b42318;
 }
+
+
+.filtros {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 20px;
+    background: #ffffff;
+    border: 1px solid #e8eaf1;
+    border-radius: 16px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+}
+
+.filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.filter-field label {
+    font-weight: 600;
+    color: #303447;
+}
+
+.filter-field input {
+    min-height: 44px;
+    padding: 10px 12px;
+    box-sizing: border-box;
+    border: 1px solid #dfe3ed;
+    border-radius: 9px;
+    background: #fbfcfe;
+    color: #303447;
+    font: inherit;
+}
+
+.filter-field input:focus {
+    outline: none;
+    border-color: #5260ff;
+    box-shadow: 0 0 0 3px rgba(82, 96, 255, 0.12);
+}
+
+.boton-aplicar {
+    min-height: 44px;
+    padding: 0 18px;
+    border: none;
+    border-radius: 9px;
+    background: #5260ff;
+    color: #ffffff;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.boton-aplicar:hover:not(:disabled) {
+    background: #414ee7;
+}
+
+.boton-aplicar:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
