@@ -5,10 +5,10 @@ import { Schema as MongooseSchema } from 'mongoose';
 // Define la estructura de las publicaciones y sus fechas automaticas.
 @Schema({ timestamps: true, collection: 'publicacions' })
 export class Publicacion {
-    @Prop({ required: true, trim: true, maxlength: 100 })
+    @Prop({ required: true, trim: true, maxlength: 40 })
     titulo!: string;
 
-    @Prop({ required: true, trim: true, maxlength: 2000 })
+    @Prop({ required: true, trim: true, maxlength: 300 })
     mensaje!: string;
 
     // URL de la imagen, si la publicacion tiene una.
@@ -23,7 +23,7 @@ export class Publicacion {
     @Prop({
         type: MongooseSchema.Types.ObjectId,
         ref: 'Usuario',
-        required: true,
+        required: true
     })
     autor!: Types.ObjectId;
 

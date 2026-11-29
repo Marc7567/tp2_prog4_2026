@@ -1,0 +1,72 @@
+<main class="public-profile-page">
+    <button
+        type="button"
+        class="back-button"
+        (click)="volverAlInicio()"
+    >
+        Volver a publicaciones
+    </button>
+
+    @if (cargando()) {
+        <section class="state-message">
+            <p>Cargando perfil...</p>
+        </section>
+    } @else if (error() && !perfil()) {
+        <section class="state-message error-message">
+            <h2>Perfil no disponible</h2>
+            <p>{{ error() }}</p>
+            <button type="button" (click)="volverAlInicio()">
+                Volver al inicio
+            </button>
+        </section>
+    } @else if (perfil(); as usuario) {
+        <section class="profile-header">
+            <div class="profile-avatar">
+                @if (usuario.imagenPerfil) {
+                    <img [src]="usuario.imagenPerfil" alt="Foto de perfil" />
+                } @else {
+                    <div class="avatar-placeholder">
+                        {{ usuario.nombre.charAt(0) }}{{ usuario.apellido.charAt(0) }}
+                    </div>
+                }
+            </div>
+
+            <div class="profile-information">
+                <h1>{{ usuario.nombre }} {{ usuario.apellido }}</h1>
+                <p class="username">{{ usuario.username }}</p>
+
+                @if (usuario.descripcion) {
+                    <p class="profile-description">{{ usuario.descripcion }}</p>
+                } @else {
+                    <p class="empty-description">Este usuario todavia no agrego una descripcion.</p>
+                }
+
+                @if (usuario.createdAt) {
+                    <p class="member-since">
+                        Miembro desde {{ usuario.createdAt | tiempoTranscurrido }}
+                    </p>
+                }
+            </div>
+        </section>
+
+        <section class="profile-publications">
+            <h2>Ultimas publicaciones</h2>
+
+            @if (publicaciones().length === 0) {
+                <div class="state-message">
+                    <p>Este usuario todavia no tiene publicaciones.</p>
+                </div>
+            } @else {
+                @for (publicacion of publicaciones(); track publicacion._id) {
+                    <app-publicacion-detail
+                        [publicacion]="publicacion"
+                        [accionEnCurso]="accionEnCurso()"
+                        [mostrarComentarios]="false"
+                        (meGusta)="cambiarMeGusta($event)"
+                        (eliminar)="eliminarPublicacion($event)"
+                    />
+                }
+            }
+        </section>
+    }
+</main>

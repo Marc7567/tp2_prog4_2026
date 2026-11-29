@@ -12,7 +12,7 @@ import { ConfirmarAccionDirective } from '../../shared/directives/confirmar-acci
 @Component({
     selector: 'app-publicacion-detail',
     standalone: true,
-    imports: [ 
+    imports: [
         Comentarios,
         NombreCompletoPipe,
         InicialesPipe,
@@ -20,7 +20,7 @@ import { ConfirmarAccionDirective } from '../../shared/directives/confirmar-acci
         ConfirmarAccionDirective
     ],
     templateUrl: './publicacion-detail.html',
-    styleUrl: './publicacion-detail.css',
+    styleUrl: './publicacion-detail.css'
 })
 
 export class PublicacionDetail {
@@ -30,14 +30,15 @@ export class PublicacionDetail {
     @Input({ required: true }) publicacion!: Publicacion;
     @Input() accionEnCurso = false;
     @Input() mostrarComentarios = true;
-
     @Output() meGusta = new EventEmitter<Publicacion>();
     @Output() eliminar = new EventEmitter<Publicacion>();
 
+    // Comprueba si el usuario actual puede eliminar esta publicacion.
     puedeEliminar(): boolean {
         const usuario = this.authService.currentUser() as
             (Usuario & { _id?: string }) | null;
 
+        // comprobamos que exista usuario
         if (!usuario) return false;
 
         const idUsuario = usuario.id || usuario._id;
@@ -46,11 +47,24 @@ export class PublicacionDetail {
         return usuario.rol === 'administrador' || idUsuario === idAutor;
     }
 
+    // Devuelve la inicial del autor cuando no tiene foto de perfil.
     inicialAutor(): string {
         return this.publicacion.autor?.nombre?.charAt(0) || '?';
     }
 
+    // Abre el detalle de la publicacion al hacer clic en la tarjeta.
     abrirPublicacion(): void {
         void this.router.navigate(['/publicacion', this.publicacion._id]);
+    }
+
+    // Abre el perfil publico del autor sin abrir el detalle de la publicacion.
+    abrirPerfilAutor(event: Event): void {
+        event.stopPropagation();
+
+        const idAutor = this.publicacion.autor?._id;
+
+        if (!idAutor) return;
+
+        void this.router.navigate(['/perfil-publico', idAutor]);
     }
 }
