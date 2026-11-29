@@ -6,6 +6,7 @@ import { AuthService } from '../services/auth.service.js';
 import { environment } from '../../../environments/environment.js';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
+    // Comprueba que la solicitud vaya a tu backend
     if (!req.url.startsWith(environment.apiUrl + '/')) {
         return next(req);
     }

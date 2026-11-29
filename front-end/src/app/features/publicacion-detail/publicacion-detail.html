@@ -1,36 +1,50 @@
-<article class="publication-card" (click)="abrirPublicacion()">   
+<article class="publication-card" (click)="abrirPublicacion()">
     <div class="publication-author">
-        @if (publicacion.autor?.imagenPerfil) {
-            <img
-                class="avatar"
-                [src]="publicacion.autor.imagenPerfil"
-                alt="Foto de perfil"
-            />
-        } @else {
-            <div class="avatar-placeholder">
-                {{ publicacion.autor?.nombre | iniciales: publicacion.autor?.apellido }}
-            </div>
-        }
+        <!-- La foto del autor abre su perfil publico. -->
+        <button
+            type="button"
+            class="author-profile-link avatar-link"
+            aria-label="Ver perfil del autor"
+            (click)="abrirPerfilAutor($event)"
+        >
+            @if (publicacion.autor?.imagenPerfil) {
+                <img
+                    class="avatar"
+                    [src]="publicacion.autor.imagenPerfil"
+                    alt="Foto de perfil del autor"
+                />
+            } @else {
+                <div class="avatar-placeholder">
+                    {{ publicacion.autor?.nombre | iniciales: publicacion.autor?.apellido }}
+                </div>
+            }
+        </button>
 
         <div class="author-info">
-            <strong>
-                {{ publicacion.autor?.nombre | nombreCompleto: publicacion.autor?.apellido }}
-            </strong>
-            <span>{{ publicacion.autor?.username }}</span>
+            <!-- El nombre y el username tambien abren el perfil. -->
+            <button
+                type="button"
+                class="author-profile-link author-name-link"
+                (click)="abrirPerfilAutor($event)"
+            >
+                <strong>{{ publicacion.autor?.nombre | nombreCompleto: publicacion.autor?.apellido }}</strong>
+                <span>{{ publicacion.autor?.username }}</span>
+            </button>
         </div>
-
         <time [attr.datetime]="publicacion.createdAt">
             {{ publicacion.createdAt | tiempoTranscurrido }}
         </time>
     </div>
 
-    <!-- ruta para ir a la pagina de la publicacion -->
     <h3>{{ publicacion.titulo }}</h3>
-
     <p class="publication-message">{{ publicacion.mensaje }}</p>
 
     @if (publicacion.imagen) {
-        <img class="publication-image" [src]="publicacion.imagen" alt="Imagen de la publicacion">
+        <img
+            class="publication-image"
+            [src]="publicacion.imagen"
+            alt="Imagen de la publicacion"
+        />
     }
 
     <div class="publication-actions">
@@ -42,7 +56,7 @@
             {{ publicacion.meGustaUsuario ? 'Quitar me gusta' : 'Me gusta' }}
             ({{ publicacion.cantidadMeGusta }})
         </button>
-        
+
         @if (puedeEliminar()) {
             <button
                 type="button"
@@ -56,7 +70,7 @@
             </button>
         }
     </div>
-    
+
     @if (mostrarComentarios) {
         <app-comentarios
             [publicacionId]="publicacion._id"

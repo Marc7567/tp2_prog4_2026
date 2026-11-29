@@ -92,3 +92,41 @@
     opacity: 0.6;
     cursor: not-allowed;
 }
+
+.author-profile-link {
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.avatar-link {
+    display: block;
+    flex-shrink: 0;
+    border-radius: 50%;
+    overflow: hidden;
+}
+
+/* Conserva el aspecto de la foto dentro del enlace. */
+.avatar-link .avatar, .avatar-link .avatar-placeholder {
+    display: block;
+}
+
+.author-name-link {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.author-profile-link:hover strong,
+.author-name-link:hover span {
+    text-decoration: underline;
+}
+
+.author-profile-link:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+}

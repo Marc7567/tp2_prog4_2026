@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
+import { RouterLink } from '@angular/router';
 import { EstadisticasService, PublicacionesPorUsuario, ComentariosPorDia, ComentariosPorPublicacion } from '../../../core/services/estadisticas.service.js';
 
 interface PuntoGrafico {
@@ -16,7 +17,7 @@ const COLORES = ['#5260ff', '#10a7a0', '#f59e0b', '#e879a9', '#8b5cf6', '#64748b
 @Component({
   selector: 'app-estadisticas',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './estadisticas.html',
   styleUrl: './estadisticas.css'
 })

@@ -1,0 +1,185 @@
+<main class="activity-dashboard">
+    <header class="page-header">
+        <div>
+            <h1>Estadisticas por dia</h1>
+            <p class="subtitle">
+                Consulta los ingresos, los Me gusta y las visitas al perfil de un dia especifico.
+            </p>
+        </div>
+    </header>
+
+    <!-- Selector del dia que se quiere consultar. -->
+    <form class="filters-card" (ngSubmit)="cargarEstadisticas()" novalidate>
+        <div class="filter-field">
+            <label for="fecha">Dia a consultar</label>
+
+            <input
+                id="fecha"
+                name="fecha"
+                type="date"
+                [(ngModel)]="fecha"
+                [max]="fechaMaxima"
+                [attr.aria-invalid]="!!errorFecha"
+                [attr.aria-describedby]="errorFecha ? 'error-fecha' : null"
+                required
+            />
+
+            @if (errorFecha) {
+                <small class="field-error" id="error-fecha" role="alert">
+                    {{ errorFecha }}
+                </small>
+            }
+        </div>
+
+        <button
+            type="submit"
+            class="apply-button"
+            [disabled]="cargando"
+        >
+            {{ cargando ? 'Cargando...' : 'Consultar dia' }}
+        </button>
+    </form>
+
+    @if (cargando) {
+        <section class="state-card" role="status">
+            <p>Cargando estadisticas del dia...</p>
+        </section>
+    } @else if (error) {
+        <section class="state-card error-card" role="alert">
+            <h2>No se pudieron cargar los datos</h2>
+            <p>{{ error }}</p>
+
+            <button
+                type="button"
+                class="apply-button"
+                (click)="reintentar()"
+            >
+                Reintentar
+            </button>
+        </section>
+    } @else if (consultado) {
+        <section class="summary-grid">
+            <article class="summary-card">
+                <span class="summary-label">Ingresos registrados</span>
+                <strong>{{ totalIngresos }}</strong>
+                <span class="summary-description">
+                    Inicios de sesion de todos los usuarios durante el dia
+                </span>
+            </article>
+
+            <article class="summary-card">
+                <span class="summary-label">Me gusta otorgados</span>
+                <strong>{{ totalMeGusta }}</strong>
+                <span class="summary-description">
+                    Nuevos Me gusta dados por el usuario autenticado
+                </span>
+            </article>
+
+            <article class="summary-card">
+                <span class="summary-label">Visitas al perfil</span>
+                <strong>{{ totalVisitas }}</strong>
+                <span class="summary-description">
+                    Visitas recibidas de otros usuarios durante el dia
+                </span>
+            </article>
+        </section>
+
+        <!-- Grafico de ingresos de cada usuario durante el dia elegido. -->
+        <section class="chart-card">
+            <div class="chart-heading">
+                <div>
+                    <h2>Ingresos por usuario</h2>
+                    <p>Inicios de sesion del dia {{ fecha }}</p>
+                </div>
+
+                <span class="chart-total">{{ totalIngresos }} ingresos</span>
+            </div>
+
+            @if (ingresos.length === 0) {
+                <p class="empty-state">
+                    No se registraron ingresos durante este dia.
+                </p>
+            } @else {
+                <div class="bar-list">
+                    @for (usuario of ingresos; track usuario.usuarioId) {
+                        <div class="bar-row">
+                            <div class="bar-label">
+                                <span>{{ nombreUsuario(usuario) }}</span>
+                                <small>{{ '@' + usuario.username }}</small>
+                            </div>
+
+                            <div
+                                class="bar-track"
+                                role="progressbar"
+                                [attr.aria-label]="'Ingresos de ' + usuario.username"
+                                [attr.aria-valuenow]="usuario.cantidad"
+                                [attr.aria-valuemin]="0"
+                                [attr.aria-valuemax]="maxIngresos"
+                            >
+                                <div
+                                    class="bar-fill login-fill"
+                                    [style.width.%]="anchoBarraIngresos(usuario.cantidad)"
+                                ></div>
+                            </div>
+
+                            <strong class="bar-value">
+                                {{ usuario.cantidad }}
+                            </strong>
+                        </div>
+                    }
+                </div>
+            }
+        </section>
+
+        <!-- Grafico de Me gusta otorgados en el dia elegido. -->
+        <section class="chart-card">
+            <div class="chart-heading">
+                <div>
+                    <h2>Me gusta otorgados</h2>
+                    <p>Actividad del usuario autenticado el {{ fecha }}</p>
+                </div>
+
+                <span class="chart-total">{{ totalMeGusta }} Me gusta</span>
+            </div>
+
+            @if (totalMeGusta === 0) {
+                <p class="empty-state">
+                    No se otorgaron Me gusta durante este dia.
+                </p>
+            }
+
+            <div class="daily-chart">
+                @for (dato of meGustaDiarios; track dato.fecha) {
+                    <div class="daily-column">
+                        <span class="daily-value">{{ dato.cantidad }}</span>
+
+                        <div class="daily-track">
+                            <div
+                                class="daily-fill"
+                                [style.height.%]="alturaBarraMeGusta(dato.cantidad)"
+                                [attr.title]="fechaCorta(dato.fecha) + ': ' + dato.cantidad + ' Me gusta'"
+                            ></div>
+                        </div>
+
+                        <span class="daily-label">{{ fechaCorta(dato.fecha) }}</span>
+                    </div>
+                }
+            </div>
+        </section>
+
+        <!-- Total de visitas recibidas por el perfil en el dia elegido. -->
+        <section class="chart-card visits-card">
+            <div>
+                <h2>Visitas al perfil</h2>
+                <p>Visitas recibidas el {{ fecha }}</p>
+            </div>
+
+            <div class="visits-number">{{ totalVisitas }}</div>
+
+            <p class="visits-note">
+                No se cuentan las visitas que el usuario hace a su propio perfil.
+                Las visitas repetidas de una misma persona cuentan por separado.
+            </p>
+        </section>
+    }
+</main>

@@ -31,15 +31,12 @@ export class TiempoTranscurridoPipe implements PipeTransform {
         if (segundos < 60) {
             return `Hace ${segundos} ${segundos === 1 ? 'segundo' : 'segundos'}`;
         }
-
         if (minutos < 60) {
             return `Hace ${minutos} ${minutos === 1 ? 'minuto' : 'minutos'}`;
         }
-
         if (horas < 24) {
             return `Hace ${horas} ${horas === 1 ? 'hora' : 'horas'}`;
         }
-
         if (dias < 30) {
             return `Hace ${dias} ${dias === 1 ? 'dia' : 'dias'}`;
         }

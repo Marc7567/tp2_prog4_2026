@@ -19,7 +19,12 @@ export const routes: Routes = [
     {
         path: 'perfil',
         canActivate: [authGuard],
-        loadComponent: () => import('./features/perfil/perfil').then(c => c.Perfil)
+        loadComponent: () => import('./features/mi-perfil/perfil.js').then(c => c.Perfil)
+    },
+    {
+        path: 'perfil-publico/:id',
+        canActivate: [authGuard],
+        loadComponent: () => import('./features/perfil-publico/perfil-publico.js').then(c => c.PerfilPublicoComponent)
     },
     {
         path: 'editar-perfil',
@@ -35,6 +40,11 @@ export const routes: Routes = [
         path: 'dashboard/estadisticas',
         canActivate: [authGuard, authAdminGuard],
         loadComponent: () => import('./features/dashboard/estadisticas/estadisticas.js').then(c => c.Estadisticas)
+    },
+    {
+        path: 'dashboard/estadisticas-dia',
+        canActivate: [authGuard, authAdminGuard],
+        loadComponent: () => import('./features/dashboard/estadisticas-dia/estadisticas-dia.js').then(c => c.EstadisticasDia)
     },
     {
         path: 'login',

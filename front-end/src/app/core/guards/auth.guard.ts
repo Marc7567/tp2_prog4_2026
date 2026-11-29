@@ -7,10 +7,12 @@ export const authGuard: CanActivateFn = () => {
     const authService = inject(AuthService);
     const router = inject(Router);
 
+    // Comprueba si ya hay un usuario
     if (authService.currentUser()) {
         return true;
     }
 
+    // Comprueba si existe un token, si no redirige a login
     if (!authService.accessToken()) {
         return router.createUrlTree(['/login']);
     }

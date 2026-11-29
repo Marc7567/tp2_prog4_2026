@@ -4,6 +4,7 @@ import { Model, Types } from 'mongoose';
 import { Publicacion } from './schemas/publicaciones.schema.js';
 import { CrearPublicacionDto } from './dto/crear-publicacion.dto.js';
 import { Usuario } from '../usuarios/schemas/usuario.schema.js';
+import { ActividadService } from '../usuarios/actividad.service.js';
 
 @Injectable()
 export class PublicacionesService {
@@ -12,6 +13,7 @@ export class PublicacionesService {
         private readonly modelo: Model<Publicacion>,
         @InjectModel(Usuario.name)
         private readonly usuarios: Model<Usuario>,
+        private readonly actividadService: ActividadService
     ) {}
 
     async crear(datos: CrearPublicacionDto, usuarioId: string, imagenPublicId = '') {
@@ -179,14 +181,31 @@ export class PublicacionesService {
         return { mensaje: 'Publicacion eliminada correctamente' };
     }
 
+    // Agrega un "me gusta" a una publicacion y registra el evento para las estadisticas.
     async darMeGusta(id: string, usuarioId: string) {
+        // Busca la publicacion y verifica que exista y no este eliminada.
         const publicacion = await this.buscarActiva(id);
 
+        // Comprueba si el usuario ya habia dado me gusta.
+        // Esto evita registrar varias actividades por una misma accion.
+        const yaLeGusta = (publicacion.meGusta ?? []).some(
+            (idUsuario) => idUsuario.toString() === usuarioId
+        );
+
+        // $addToSet agrega el usuario solo si todavia no esta en el arreglo.
         await this.modelo.updateOne(
             { _id: publicacion._id, eliminada: false },
-            { $addToSet: { meGusta: new Types.ObjectId(usuarioId) } },
-        ).exec();
+            { $addToSet: {meGusta: new Types.ObjectId(usuarioId)} }
+            ).exec();
 
+        // Guardamos el evento solo cuando se agrego un me gusta nuevo.
+        if (!yaLeGusta) {
+            await this.actividadService.registrarMeGusta(
+                usuarioId, publicacion._id.toString()
+            );
+        }
+
+        // Devuelve el estado actualizado para que Angular muestre el resultado.
         return this.obtenerEstadoMeGusta(id, usuarioId);
     }
 

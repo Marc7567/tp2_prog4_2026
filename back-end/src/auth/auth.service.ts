@@ -2,12 +2,15 @@ import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/
 import { JwtService } from '@nestjs/jwt';
 import { compare } from 'bcryptjs';
 import { UsuariosService } from '../usuarios/usuarios.service.js';
+import { ActividadService } from '../usuarios/actividad.service.js';
 
 @Injectable()
 export class AuthService {
     constructor(
         private readonly usuariosService: UsuariosService,
-        private readonly jwtService: JwtService
+        private readonly jwtService: JwtService,
+        // Permite registrar cada inicio de sesion correcto.
+        private readonly actividadService: ActividadService
     ) { }
 
     async login(
@@ -42,6 +45,9 @@ export class AuthService {
         if (!passwordValida) {
             throw new UnauthorizedException('Credenciales incorrectas');
         }
+
+        // Guardamos el ingreso.
+        await this.actividadService.registrarLogin(usuario._id.toString());
 
         // Datos que se guardan dentro del JWT.
         const payload = {
