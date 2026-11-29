@@ -1,7 +1,8 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { forkJoin } from 'rxjs';
+import { Router } from '@angular/router';
+import { forkJoin, Subscription } from 'rxjs';
 import { EstadisticasService, IngresosPorUsuario, MeGustaPorDia } from '../../../core/services/estadisticas.service.js';
 
 @Component({
@@ -11,11 +12,13 @@ import { EstadisticasService, IngresosPorUsuario, MeGustaPorDia } from '../../..
   templateUrl: './estadisticas-dia.html',
   styleUrl: './estadisticas-dia.css'
 })
-export class EstadisticasDia implements OnInit {
-  private estadisticasService = inject(EstadisticasService);
+export class EstadisticasDia implements OnInit, OnDestroy {
+  private readonly estadisticasService = inject(EstadisticasService);
+  private readonly router = inject(Router);
+  private readonly cdr = inject(ChangeDetectorRef);
 
-  // Dia que se utilizara para consultar las tres estadisticas.
   fecha = '';
+  fechaConsultada = '';
 
   ingresos: IngresosPorUsuario[] = [];
   meGustaDiarios: MeGustaPorDia[] = [];
@@ -26,13 +29,23 @@ export class EstadisticasDia implements OnInit {
   error = '';
   errorFecha = '';
 
+  private consultaActual: Subscription | null = null;
+
   ngOnInit(): void {
-    // Al entrar, selecciona el dia actual.
     this.fecha = this.fechaLocal(new Date());
+
+    // La carga inicial muestra las estadisticas del dia actual.
     this.cargarEstadisticas();
   }
 
-  // Convierte una fecha a AAAA-MM-DD usando la fecha local.
+  ngOnDestroy(): void {
+    this.consultaActual?.unsubscribe();
+  }
+
+  volverEstadisticas(): void {
+    this.router.navigate(['/dashboard/estadisticas']);
+  }
+
   private fechaLocal(fecha: Date): string {
     const anio = fecha.getFullYear();
     const mes = String(fecha.getMonth() + 1).padStart(2, '0');
@@ -41,7 +54,6 @@ export class EstadisticasDia implements OnInit {
     return `${anio}-${mes}-${dia}`;
   }
 
-  // Comprueba que la fecha exista y tenga el formato esperado.
   private fechaValida(fecha: string): boolean {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
       return false;
@@ -56,7 +68,6 @@ export class EstadisticasDia implements OnInit {
       && anio > 0;
   }
 
-  // Comprueba la fecha antes de consultar el backend.
   private validarFecha(): boolean {
     this.errorFecha = '';
 
@@ -68,73 +79,102 @@ export class EstadisticasDia implements OnInit {
       this.errorFecha = 'No podes seleccionar una fecha futura.';
     }
 
-    return !this.errorFecha;
+    return this.errorFecha === '';
   }
 
-  // Consulta las tres estadisticas para el mismo dia.
   cargarEstadisticas(): void {
+    // Cancelamos una consulta anterior, si existe.
+    this.consultaActual?.unsubscribe();
+    this.consultaActual = null;
+
     this.error = '';
     this.consultado = false;
 
+    // Validamos la fecha antes de consultar el backend.
     if (!this.validarFecha()) {
+      this.cdr.detectChanges();
       return;
     }
 
-    this.cargando = true;
+    // Guardamos la fecha exacta que se esta consultando.
+    const fechaConsultada = this.fecha;
 
-    // Se envia el mismo dia como inicio y fin del periodo.
-    // De esta forma reutilizamos los endpoints existentes.
-    forkJoin({
+    this.cargando = true;
+    this.cdr.detectChanges();
+
+    this.consultaActual = forkJoin({
       ingresos: this.estadisticasService.ingresosPorUsuario(
-        this.fecha,
-        this.fecha
+        fechaConsultada,
+        fechaConsultada
       ),
       meGusta: this.estadisticasService.meGustaPorDia(
-        this.fecha,
-        this.fecha
+        fechaConsultada,
+        fechaConsultada
       ),
       visitas: this.estadisticasService.visitasPerfil(
-        this.fecha,
-        this.fecha
-      ),
+        fechaConsultada,
+        fechaConsultada
+      )
     }).subscribe({
       next: datos => {
         this.ingresos = datos.ingresos;
-        this.meGustaDiarios = this.completarDia(datos.meGusta);
+        this.meGustaDiarios = this.completarDia(
+          datos.meGusta,
+          fechaConsultada
+        );
         this.totalVisitas = datos.visitas.cantidad;
+
+        this.fechaConsultada = fechaConsultada;
         this.consultado = true;
         this.cargando = false;
+
+        this.cdr.detectChanges();
       },
-      error: () => {
-        this.error =
-          'No se pudieron cargar las estadisticas. Verifica tu acceso e intenta nuevamente.';
+      error: error => {
+        console.error(
+          'Error al cargar las estadisticas por dia:',
+          error
+        );
+
+        this.error = 'No se pudieron cargar las estadisticas.';
         this.cargando = false;
-      },
+        this.consultado = false;
+
+        this.cdr.detectChanges();
+      }
     });
   }
 
-  // Siempre muestra el dia seleccionado, incluso si no hubo actividad.
-  private completarDia(datos: MeGustaPorDia[]): MeGustaPorDia[] {
-    const registro = datos.find(dato => dato.fecha === this.fecha);
+  private completarDia(
+    datos: MeGustaPorDia[],
+    fecha: string
+  ): MeGustaPorDia[] {
+    const registro = datos.find(dato => dato.fecha === fecha);
 
     return [{
-      fecha: this.fecha,
-      cantidad: registro?.cantidad ?? 0,
+      fecha,
+      cantidad: registro?.cantidad ?? 0
     }];
   }
 
-  // Nombre que se muestra junto a cada barra de ingresos.
   nombreUsuario(usuario: IngresosPorUsuario): string {
     const nombre = `${usuario.nombre} ${usuario.apellido}`.trim();
+
     return nombre || usuario.username;
   }
 
   get maxIngresos(): number {
-    return Math.max(1, ...this.ingresos.map(usuario => usuario.cantidad));
+    return Math.max(
+      1,
+      ...this.ingresos.map(usuario => usuario.cantidad)
+    );
   }
 
   get maxMeGusta(): number {
-    return Math.max(1, ...this.meGustaDiarios.map(dato => dato.cantidad));
+    return Math.max(
+      1,
+      ...this.meGustaDiarios.map(dato => dato.cantidad)
+    );
   }
 
   get totalIngresos(): number {
@@ -151,23 +191,20 @@ export class EstadisticasDia implements OnInit {
     );
   }
 
-  // Calcula el ancho de cada barra de ingresos.
   anchoBarraIngresos(cantidad: number): number {
     return (cantidad / this.maxIngresos) * 100;
   }
 
-  // Calcula la altura de la barra de Me gusta del dia.
   alturaBarraMeGusta(cantidad: number): number {
     return (cantidad / this.maxMeGusta) * 100;
   }
 
-  // Presenta una fecha en formato dia/mes.
   fechaCorta(fecha: string): string {
     const [, mes, dia] = fecha.split('-');
+
     return `${dia}/${mes}`;
   }
 
-  // Impide seleccionar fechas posteriores al dia actual.
   get fechaMaxima(): string {
     return this.fechaLocal(new Date());
   }

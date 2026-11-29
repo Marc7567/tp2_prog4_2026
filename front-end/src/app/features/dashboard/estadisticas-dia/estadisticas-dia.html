@@ -5,38 +5,42 @@
             <p class="subtitle">
                 Consulta los ingresos, los Me gusta y las visitas al perfil de un dia especifico.
             </p>
+
+            <button
+                type="button"
+                class="apply-button"
+                (click)="volverEstadisticas()"
+            >
+                Volver
+            </button>
         </div>
     </header>
 
-    <!-- Selector del dia que se quiere consultar. -->
-    <form class="filters-card" (ngSubmit)="cargarEstadisticas()" novalidate>
+    <!-- Selector del dia que se quiere consultar. -->    
+    <form class="filtros" (ngSubmit)="cargarEstadisticas()">
         <div class="filter-field">
             <label for="fecha">Dia a consultar</label>
-
             <input
                 id="fecha"
-                name="fecha"
                 type="date"
+                name="fecha"
                 [(ngModel)]="fecha"
+                (ngModelChange)="validarFecha()"
                 [max]="fechaMaxima"
-                [attr.aria-invalid]="!!errorFecha"
-                [attr.aria-describedby]="errorFecha ? 'error-fecha' : null"
                 required
             />
 
             @if (errorFecha) {
-                <small class="field-error" id="error-fecha" role="alert">
-                    {{ errorFecha }}
-                </small>
+                <span class="error-message">{{ errorFecha }}</span>
             }
         </div>
 
         <button
             type="submit"
-            class="apply-button"
-            [disabled]="cargando"
+            class="boton-aplicar"
+            [disabled]="cargando || !fechaValida(fecha) || fecha > fechaMaxima"
         >
-            {{ cargando ? 'Cargando...' : 'Consultar dia' }}
+            {{ cargando ? 'aplicando...' : 'Aplicar filtro' }}
         </button>
     </form>
 
