@@ -5,14 +5,24 @@ import { Publicacion } from './schemas/publicaciones.schema.js';
 import { CrearPublicacionDto } from './dto/crear-publicacion.dto.js';
 import { Usuario } from '../usuarios/schemas/usuario.schema.js';
 import { ActividadService } from '../usuarios/actividad.service.js';
+import { GuardarPublicacion } from './schemas/guardar-publicacion.schema.js';
+import { CompartirPublicacion } from './schemas/compartir-publicacion.schema.js';
 
 @Injectable()
 export class PublicacionesService {
     constructor(
         @InjectModel(Publicacion.name)
         private readonly modelo: Model<Publicacion>,
+
         @InjectModel(Usuario.name)
         private readonly usuarios: Model<Usuario>,
+        
+        @InjectModel(GuardarPublicacion.name)
+        private readonly guardados: Model<GuardarPublicacion>,
+
+        @InjectModel(CompartirPublicacion.name)
+        private readonly compartidos: Model<CompartirPublicacion>,
+        
         private readonly actividadService: ActividadService
     ) {}
 
@@ -260,5 +270,191 @@ export class PublicacionesService {
         }
 
         return publicacion;
+    }
+    
+    // Un usuario puede guardar una publicacion para verla despues. Se registra en la coleccion "guardados".
+    async guardar(id: string, usuarioId: string) {
+        const publicacion = await this.buscarActiva(id);
+
+        await this.guardados.updateOne(
+            {
+                usuario: new Types.ObjectId(usuarioId),
+                publicacion: publicacion._id
+            },
+            {
+                $setOnInsert: {
+                    usuario: new Types.ObjectId(usuarioId),
+                    publicacion: publicacion._id
+                }
+            },
+            { upsert: true }
+        ).exec();
+
+        return {
+            mensaje: 'La Publicacion se guardo correctamente',
+            publicacionId: publicacion._id.toString(),
+            guardada: true
+        };
+    }
+
+    // Un usuario puede quitar una publicacion de sus guardados.
+    async quitarGuardado(id: string, usuarioId: string) {
+        if (!Types.ObjectId.isValid(id)) {
+            throw new BadRequestException('ID de publicacion invalido');
+        }
+
+        const publicacion = await this.modelo
+            .findById(id)
+            .select('_id')
+            .exec();
+
+        if (!publicacion) {
+            throw new NotFoundException('Publicacion no encontrada');
+        }
+
+        await this.guardados.deleteOne({
+            usuario: new Types.ObjectId(usuarioId),
+            publicacion: publicacion._id
+        }).exec();
+
+        return {
+            mensaje: 'Publicacion quitada de los guardados',
+            publicacionId: publicacion._id.toString(),
+            guardada: false
+        };
+    }
+
+    // Compartir una publicacion con otro usuario
+    async compartir(
+        publicacionId: string,
+        remitenteId: string,
+        destinatarioId: string
+    ) {
+        const publicacion = await this.buscarActiva(publicacionId);
+
+        if (!Types.ObjectId.isValid(destinatarioId)) {
+            throw new BadRequestException('ID del destinatario invalido');
+        }
+
+        if (remitenteId === destinatarioId) {
+            throw new BadRequestException('No podes compartir una publicacion con vos mismo');
+        }
+
+        const destinatario = await this.usuarios
+            .findOne({
+                _id: new Types.ObjectId(destinatarioId),
+                habilitado: true
+            })
+            .select('_id')
+            .exec();
+
+        if (!destinatario) {
+            throw new NotFoundException('El destinatario no existe o esta deshabilitado');
+        }
+
+        const registro = await this.compartidos.create({
+            remitente: new Types.ObjectId(remitenteId),
+            destinatario: new Types.ObjectId(destinatarioId),
+            publicacion: publicacion._id
+        });
+
+        return {
+            mensaje: 'La Publicacion se compartio correctamente',
+            compartido: true,
+            compartirId: registro._id.toString(),
+            publicacionId: publicacion._id.toString(),
+            destinatarioId
+        };
+    }
+
+    async listarCompartidas(usuarioId: string) {
+        if (!Types.ObjectId.isValid(usuarioId)) {
+            throw new BadRequestException('ID de usuario invalido');
+        }
+
+        const items = await this.compartidos.aggregate([
+            {
+                $match: {
+                    destinatario: new Types.ObjectId(usuarioId)
+                }
+            },
+            {
+                $sort: {createdAt: -1}
+            },
+            {
+                $lookup: {
+                    from: 'publicacions',
+                    localField: 'publicacion',
+                    foreignField: '_id',
+                    as: 'datosPublicacion'
+                }
+            },
+            {
+                $unwind: '$datosPublicacion'
+            },
+            {
+                $match: {'datosPublicacion.eliminada': false}
+            },
+            {
+                $lookup: {
+                    from: 'usuarios',
+                    localField: 'remitente',
+                    foreignField: '_id',
+                    as: 'datosRemitente'
+                }
+            },
+            {
+                $unwind: '$datosRemitente'
+            },
+            {
+                $lookup: {
+                    from: 'usuarios',
+                    localField: 'datosPublicacion.autor',
+                    foreignField: '_id',
+                    as: 'datosAutor'
+                }
+            },
+            {
+                $unwind: '$datosAutor'
+            },
+            {
+                $project: {
+                    _id: 1,
+                    createdAt: 1,
+                    publicacion: {
+                        _id: '$datosPublicacion._id',
+                        titulo: '$datosPublicacion.titulo',
+                        mensaje: '$datosPublicacion.mensaje',
+                        imagen: '$datosPublicacion.imagen',
+                        createdAt: '$datosPublicacion.createdAt',
+                        updatedAt: '$datosPublicacion.updatedAt',
+                        cantidadMeGusta: {
+                            $size: {
+                                $ifNull: [
+                                    '$datosPublicacion.meGusta',
+                                    []
+                                ]
+                            }
+                        },
+                        autor: {
+                            _id: '$datosAutor._id',
+                            nombre: '$datosAutor.nombre',
+                            apellido: '$datosAutor.apellido',
+                            username: '$datosAutor.username',
+                            imagenPerfil: '$datosAutor.imagenPerfil'
+                        }
+                    },
+                    compartidoPor: {
+                        _id: '$datosRemitente._id',
+                        nombre: '$datosRemitente.nombre',
+                        apellido: '$datosRemitente.apellido',
+                        username: '$datosRemitente.username',
+                        imagenPerfil: '$datosRemitente.imagenPerfil'
+                    }
+                }
+            }
+        ]).exec();
+
+        return { items, total: items.length};
     }
 }
