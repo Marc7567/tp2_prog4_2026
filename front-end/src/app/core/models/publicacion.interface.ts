@@ -6,6 +6,9 @@ export interface Publicacion {
     autor: AutorPublicacion;
     cantidadMeGusta: number;
     meGustaUsuario: boolean;
+    guardadaUsuario?: boolean;
+    cantidadGuardados?: number;
+    cantidadCompartidos?: number;
     createdAt: string;
     updatedAt: string;
 }
@@ -21,6 +24,11 @@ export interface AutorPublicacion {
 export interface RespuestaPublicaciones {
     items: Publicacion[];
     total: number;
-    offset: number;
-    limit: number;
+    offset?: number;
+    limit?: number;
+}
+
+export interface RespuestaPublicacionesGuardadas {
+    items: Publicacion[];
+    total: number;
 }

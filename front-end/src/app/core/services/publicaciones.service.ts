@@ -59,4 +59,28 @@ export class PublicacionesService {
             meGustaUsuario: boolean;
         }>(`${this.url}/${id}/me-gusta`);
     }
+
+    // Guarda una publicacion para el usuario autenticado.
+    guardar(id: string) {
+        return this.http.post<{ mensaje: string }>(
+            `${this.url}/${id}/guardados`,
+            {}
+        );
+    }
+
+    // Quita una publicacion de los guardados del usuario autenticado.
+    quitarGuardado(id: string) {
+        return this.http.post<{ mensaje: string }>(
+            `${this.url}/${id}/quitar-guardado`,
+            {}
+        );
+    }
+
+    // Obtiene las publicaciones guardadas por el usuario autenticado.
+    listarGuardadas() {
+        return this.http.get<{
+            items: Publicacion[];
+            total: number;
+        }>(`${this.url}/guardadas`);
+    }
 }

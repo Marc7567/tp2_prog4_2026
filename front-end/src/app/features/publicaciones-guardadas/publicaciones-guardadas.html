@@ -1,0 +1,33 @@
+<section class="saved-container">
+    <header class="saved-header">
+        <h1>Publicaciones guardadas</h1>
+        <p>Aca podras ver las publicaciones que guardaste.</p>
+    </header>
+
+    @if (cargando()) {
+        <p class="status" role="status">Cargando publicaciones guardadas...</p>
+    } @else if (error()) {
+        <div class="status">
+            <p class="message error" role="alert">{{ error() }}</p>
+            <button type="button" (click)="cargarGuardadas()">Reintentar</button>
+        </div>
+
+    } @else if (publicaciones().length === 0) {
+        <p class="status">
+            Todavia no guardaste ninguna publicacion.
+        </p>
+
+    } @else {
+        <div class="saved-feed">
+
+            @for (publicacion of publicaciones(); track publicacion._id) {
+                <app-publicacion-detail [publicacion]="publicacion" (guardadoCambiado)="actualizarGuardado($event)" />
+            }
+        </div>
+    }
+
+    <!-- boton para volver al home -->
+    <button type="button" class="back-button" (click)="volverHome()">
+        Volver a publicaciones
+    </button>
+</section>

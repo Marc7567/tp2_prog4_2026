@@ -1,0 +1,41 @@
+.saved-container {
+    width: min(100% - 32px, 850px);
+    margin: 32px auto;
+}
+
+.saved-header {
+    margin-bottom: 24px;
+}
+
+.saved-header h1 {
+    margin: 20px 0 8px;
+}
+
+.saved-header p,
+.status {
+    color: #666;
+}
+
+.saved-feed {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.back-button {
+    padding: 10px 16px;
+    border: none;
+    border-radius: 8px;
+    background: #5260ff;
+    color: white;
+    cursor: pointer;
+}
+
+.status {
+    padding: 24px 0;
+    text-align: center;
+}
+
+.message.error {
+    color: #c62828;
+}

@@ -135,6 +135,14 @@ export class PublicacionesController {
         );
     }
 
+    // Lista las publicaciones guardadas por el usuario autenticado.
+    @Get('guardadas')
+    @UseGuards(AuthGuard)
+    listarGuardadas(@Req() request: RequestAutenticado) {
+        return this.publicacionesService.listarGuardadas(request.user.sub);
+    }
+
+
     // Obtiene una publicacion por su ID. Requiere autenticacion.
     @Get(':id')
     @UseGuards(AuthGuard)

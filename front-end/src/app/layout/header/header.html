@@ -4,9 +4,15 @@
     </div>
 
     <nav class="nav-links">
-        <a routerLink="/home" routerLinkActive="active">🏠 Publicaciones</a>
+        <a routerLink="/home" routerLinkActive="active">
+            🏠 Publicaciones
+        </a>
 
         @if (authService.currentUser()) {
+            <a routerLink="/guardadas" routerLinkActive="active">
+                Publicaiones Guardadas
+            </a>
+
             <a *appRole="'administrador'" routerLink="/dashboard/usuarios" routerLinkActive="active">
                 Lista Usuarios
             </a>
@@ -15,11 +21,17 @@
                 Estadisticas
             </a>
 
-            <a routerLink="/perfil" routerLinkActive="active">👤 Mi perfil</a>
+            <a routerLink="/perfil" routerLinkActive="active">
+                👤 Mi perfil
+            </a>
 
-            <a href="#" (click)="logout(); $event.preventDefault()">🚪 Cerrar sesion</a>
+            <a href="#" (click)="logout(); $event.preventDefault()">
+                🚪 Cerrar sesion
+            </a>
         } @else {
-            <a routerLink="/login" routerLinkActive="active">🔑 Iniciar sesion</a>
+            <a routerLink="/login" routerLinkActive="active">
+                🔑 Iniciar sesion
+            </a>
         }
     </nav>
 </header>

@@ -57,6 +57,19 @@
             ({{ publicacion.cantidadMeGusta }})
         </button>
 
+
+        <button
+            type="button"
+            (click)="$event.stopPropagation(); alternarGuardado()"
+            [disabled]="guardando || accionEnCurso"
+        >
+            @if (guardando) {
+                Actualizando...
+            } @else {
+                {{ publicacion.guardadaUsuario ? 'Quitar de guardados' : 'Guardar' }}
+            }
+        </button>
+
         @if (puedeEliminar()) {
             <button
                 type="button"
@@ -76,5 +89,10 @@
             [publicacionId]="publicacion._id"
             (click)="$event.stopPropagation()"
         />
+    }
+
+    <!-- error al guardar una publicacion -->
+    @if (errorGuardado) {
+        <p class="message error" role="alert">{{ errorGuardado }}</p>
     }
 </article>
