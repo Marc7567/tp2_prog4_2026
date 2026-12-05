@@ -11,6 +11,8 @@ import { AuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../common/guards/roles.guard.js';
 import { ImagenesModule } from '../imagenes/imagenes.module.js';
 import { UsuariosModule } from '../usuarios/usuarios.module.js';
+import { GuardarPublicacion, GuardarPublicacionSchema } from './schemas/guardar-publicacion.schema.js';
+import { CompartirPublicacion, CompartirPublicacionSchema } from './schemas/compartir-publicacion.schema.js';
 
 @Module({
     imports: [
@@ -19,7 +21,9 @@ import { UsuariosModule } from '../usuarios/usuarios.module.js';
         MongooseModule.forFeature([
             { name: Publicacion.name, schema: PublicacionSchema },
             { name: Usuario.name, schema: UsuarioSchema },
-            { name: Comentario.name, schema: ComentarioSchema }
+            { name: Comentario.name, schema: ComentarioSchema },
+            { name: GuardarPublicacion.name, schema: GuardarPublicacionSchema},
+            { name: CompartirPublicacion.name, schema: CompartirPublicacionSchema}
         ])
     ],
     controllers: [
@@ -34,4 +38,4 @@ import { UsuariosModule } from '../usuarios/usuarios.module.js';
     ]
 })
 
-export class PublicacionesModule { }
+export class PublicacionesModule {}
