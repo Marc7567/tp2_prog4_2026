@@ -78,6 +78,15 @@ export class UsuariosController {
         };
     }
 
+    // Lista los usuarios habilitados disponibles para compartir publicaciones.
+    @Get('compartir')
+    @UseGuards(AuthGuard)
+    listarParaCompartir(
+    @Req() request: Request & { user: { sub: string } }
+    ) {
+        return this.usuariosService.listarParaCompartir(request.user.sub);
+    }
+
     // Lista todos los usuarios. Solo para administradores.
     @Get('admin')
     @UseGuards(AuthGuard, RolesGuard)

@@ -130,3 +130,165 @@
     outline: 2px solid currentColor;
     outline-offset: 3px;
 }
+
+.share-button {
+    border: 1px solid #d6d9e0;
+    border-radius: 8px;
+    padding: 8px 14px;
+    background: #fff;
+    color: #333;
+    cursor: pointer;
+    font: inherit;
+}
+
+.share-button:hover {
+    background: #f3f4f6;
+}
+
+.share-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgb(0 0 0 / 50%);
+}
+
+.share-modal {
+    width: 100%;
+    max-width: 440px;
+    padding: 24px;
+    border-radius: 14px;
+    background: #fff;
+    color: #222;
+    box-shadow: 0 12px 36px rgb(0 0 0 / 20%);
+}
+
+.share-modal h2 {
+    margin: 0 0 12px;
+    font-size: 1.35rem;
+}
+
+.share-modal p {
+    margin: 0 0 16px;
+    line-height: 1.5;
+}
+
+.share-modal label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+}
+
+.share-modal select {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #cbd0d9;
+    border-radius: 8px;
+    background: #fff;
+    color: #222;
+    font: inherit;
+}
+
+.share-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 24px;
+}
+
+.share-modal-actions button {
+    padding: 9px 14px;
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+    font: inherit;
+}
+
+.share-modal-actions button:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+.share-cancel-button {
+    background: #e9ebef;
+    color: #222;
+}
+
+.share-confirm-button {
+    background: #5260ff;
+    color: #fff;
+}
+
+.share-error {
+    margin-top: 12px !important;
+    color: #b42318;
+}
+
+.success-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.6);
+    cursor: pointer;
+}
+
+.success-modal {
+    width: 100%;
+    max-width: 420px;
+    padding: 30px 24px;
+    border-radius: 16px;
+    background: var(--ion-card-background, #ffffff);
+    color: var(--ion-text-color, #222222);
+    text-align: center;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+    animation: aparecer-modal 0.2s ease-out;
+}
+
+.success-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 58px;
+    height: 58px;
+    margin: 0 auto 16px;
+    border-radius: 50%;
+    background: #e0f7e9;
+    color: #168348;
+    font-size: 32px;
+    font-weight: bold;
+}
+
+.success-modal h2 {
+    margin: 0 0 12px;
+    font-size: 22px;
+}
+
+.success-modal p {
+    margin: 0;
+    line-height: 1.5;
+}
+
+.success-modal .success-modal-hint {
+    margin-top: 18px;
+    font-size: 13px;
+    opacity: 0.7;
+}
+
+@keyframes aparecer-modal {
+    from {
+        opacity: 0;
+        transform: scale(0.95);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}

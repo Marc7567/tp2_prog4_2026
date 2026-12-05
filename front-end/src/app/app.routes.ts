@@ -6,6 +6,8 @@ export const routes: Routes = [
     {
         path: '', redirectTo: '/home', pathMatch: 'full'
     },
+
+    // Rutas de usuario autenticado (genreral)
     {
         path: 'home',
         canActivate: [authGuard],
@@ -32,6 +34,18 @@ export const routes: Routes = [
         loadComponent: () => import('./features/editar-perfil/editar-perfil').then(c => c.EditarPerfil)
     },
     {
+        path: 'guardados',
+        canActivate: [authGuard],
+        loadComponent: () => import('./features/publicaciones-guardadas/publicaciones-guardadas.js').then(c => c.PublicacionesGuardadas)
+    },
+    {
+        path: 'compartidos',
+        canActivate: [authGuard],
+        loadComponent: () => import('./features/publicaciones-compartidas/publicaciones-compartidas').then(c => c.PublicacionesCompartidas)
+    },
+
+    // Rutas de administrador
+    {
         path: 'dashboard/usuarios',
         canActivate: [authGuard, authAdminGuard],
         loadComponent: () => import('./features/dashboard/usuarios/usuarios').then(c => c.Usuarios)
@@ -46,6 +60,8 @@ export const routes: Routes = [
         canActivate: [authGuard, authAdminGuard],
         loadComponent: () => import('./features/dashboard/estadisticas-dia/estadisticas-dia.js').then(c => c.EstadisticasDia)
     },
+
+    // rutas de Login y Registro
     {
         path: 'login',
         loadComponent: () => import('./features/auth/login/login').then(c => c.Login)

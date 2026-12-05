@@ -129,4 +129,18 @@ export class UsuariosService {
 
         return usuario;
     }
+
+    // Devuelve los usuarios habilitados que pueden recibir publicaciones.
+    // Excluye al usuario que realiza la consulta y no devuelve datos sensibles.
+    async listarParaCompartir(usuarioActualId: string) {
+        return this.modelo
+            .find({
+                habilitado: true,
+                _id: { $ne: usuarioActualId }
+            })
+            .select('_id nombre apellido username imagenPerfil')
+            .sort({ username: 1 })
+            .lean()
+            .exec();
+    }
 }

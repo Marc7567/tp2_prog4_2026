@@ -1,0 +1,94 @@
+.shared-page {
+    width: 100%;
+    max-width: 850px;
+    margin: 0 auto;
+    padding: 24px 16px 40px;
+    box-sizing: border-box;
+}
+
+.shared-header {
+    margin-bottom: 24px;
+}
+
+.shared-header h1 {
+    margin: 18px 0 8px;
+    font-size: 1.8rem;
+}
+
+.shared-subtitle {
+    margin: 0;
+    color: #666;
+    line-height: 1.5;
+}
+
+.back-button,
+.retry-button {
+    padding: 9px 14px;
+    border: 0;
+    border-radius: 8px;
+    background: #5260ff;
+    color: #fff;
+    font: inherit;
+    cursor: pointer;
+}
+
+.shared-list {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.shared-item {
+    min-width: 0;
+}
+
+.shared-by {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    margin-bottom: 10px;
+    padding: 12px 14px;
+    border: 1px solid #e2e4e9;
+    border-radius: 10px;
+    background: #fff;
+}
+
+.shared-by-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.shared-by-info span,
+.shared-by time {
+    color: #666;
+    font-size: 0.9rem;
+}
+
+.shared-state {
+    padding: 28px 20px;
+    border: 1px solid #e2e4e9;
+    border-radius: 12px;
+    background: #fff;
+    text-align: center;
+}
+
+.shared-state h2 {
+    margin-top: 0;
+    font-size: 1.2rem;
+}
+
+.shared-state p {
+    line-height: 1.5;
+}
+
+.shared-message {
+    padding: 20px 0;
+    text-align: center;
+}
+
+.error-message {
+    color: #b42318;
+}

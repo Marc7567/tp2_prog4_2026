@@ -54,6 +54,7 @@ export class PublicacionesService {
         };
     }
 
+    // Lista las publicaciones activas. Por ordenamiento
     async listar(
         usuarioActualId: string,
         orden = 'fecha',
@@ -61,88 +62,216 @@ export class PublicacionesService {
         offset = 0,
         limit = 5
     ) {
-        if (!['fecha', 'meGusta'].includes(orden)) {
-            throw new BadRequestException('El orden debe ser por fecha o por Me Gustas');
+        // Acepta los cuatro criterios de ordenamiento disponibles.
+        const ordenesValidos = [
+            'fecha',
+            'meGusta',
+            'guardados',
+            'compartidos'
+        ];
+
+        if (!ordenesValidos.includes(orden)) {
+            throw new BadRequestException('El orden debe ser por fecha, Me Gustas, guardados o compartidos');
         }
 
+        // Valida la paginacion para evitar valores negativos o limites excesivos.
         if (!Number.isInteger(offset) || offset < 0) {
-            // offset
             throw new BadRequestException('Debe ser un numero mayor o igual a 0');
         }
 
         if (!Number.isInteger(limit) || limit < 1 || limit > 5) {
-            // limit
             throw new BadRequestException('Debe ser un numero entre 1 y 5');
         }
 
+        // Valida el identificador del usuario autenticado.
+        if (!Types.ObjectId.isValid(usuarioActualId)) {
+            throw new BadRequestException('ID de usuario invalido');
+        }
+
+        // Si se consulta el perfil de un usuario, valida su identificador.
         if (usuarioId && !Types.ObjectId.isValid(usuarioId)) {
             throw new BadRequestException('usuario invalido');
         }
 
+        // Solo se muestran publicaciones que no fueron eliminadas.
         const filtro: Record<string, any> = { eliminada: false };
 
         if (usuarioId) {
             filtro.autor = new Types.ObjectId(usuarioId);
         }
 
-        const ordenamiento = orden === 'meGusta' ? -1 : 1;
+        // Define el orden solicitado y usa la fecha como desempate.
+        let criterioOrden: Record<string, 1 | -1>;
 
+        switch (orden) {
+            case 'meGusta':
+                criterioOrden = {
+                    cantidadMeGusta: -1,
+                    createdAt: -1
+                };
+                break;
+
+            case 'guardados':
+                criterioOrden = {
+                    cantidadGuardados: -1,
+                    createdAt: -1
+                };
+                break;
+
+            case 'compartidos':
+                criterioOrden = {
+                    cantidadCompartidos: -1,
+                    createdAt: -1
+                };
+                break;
+
+            default:
+                criterioOrden = { createdAt: -1 };
+                break;
+        }
+
+        // Ejecuta el listado y el conteo en paralelo.
         const [publicaciones, total] = await Promise.all([
-            this.modelo
-                .aggregate([
-                    { $match: filtro },
-                    { $addFields: {
-                        cantidadMeGusta: { $size: { $ifNull: ['$meGusta', []] } },
-                    }},
-                    {
-                        $sort: orden === 'meGusta' ? { cantidadMeGusta: -1, createdAt: -1 } : { createdAt: -1 }
-                    },
-                    { $skip: offset },
-                    { $limit: limit },
-                    {
-                        $lookup: {
-                            from: 'usuarios',
-                            localField: 'autor',
-                            foreignField: '_id',
-                            as: 'autor'
-                        }
-                    },
-                    { $unwind: '$autor' },
-                    {
-                        $project: {
-                            titulo: 1,
-                            mensaje: 1,
-                            imagen: 1,
-                            autor: {
-                                _id: '$autor._id',
-                                nombre: '$autor.nombre',
-                                apellido: '$autor.apellido',
-                                username: '$autor.username',
-                                imagenPerfil: '$autor.imagenPerfil'
-                            },
-                            createdAt: 1,
-                            updatedAt: 1,
-                            cantidadMeGusta: 1,
-                            meGustaUsuario: {
-                                $in: [
-                                    new Types.ObjectId(usuarioActualId),
-                                    { $ifNull: ['$meGusta', []] }
-                                ]
-                            }
+            this.modelo.aggregate([
+                // Filtra las publicaciones activas y, si corresponde, las de un autor.
+                { $match: filtro },
+
+                // Calcula cuantos Me gusta tiene cada publicacion.
+                {
+                    $addFields: {
+                        cantidadMeGusta: {
+                            $size: { $ifNull: ['$meGusta', []] }
                         }
                     }
-                ])
-                .exec(),
+                },
+
+                // Busca los registros de usuarios que guardaron cada publicacion.
+                {
+                    $lookup: {
+                        from: 'guardados',
+                        localField: '_id',
+                        foreignField: 'publicacion',
+                        as: 'registrosGuardados'
+                    }
+                },
+
+                // Convierte los registros encontrados en una cantidad.
+                {
+                    $addFields: {
+                        cantidadGuardados: {
+                            $size: '$registrosGuardados'
+                        }
+                    }
+                },
+
+                // Busca todos los registros de veces que se compartio cada publicacion.
+                {
+                    $lookup: {
+                        from: 'publicaciones_compartidas',
+                        localField: '_id',
+                        foreignField: 'publicacion',
+                        as: 'registrosCompartidos'
+                    }
+                },
+
+                // Calcula la cantidad total de veces que se compartio.
+                {
+                    $addFields: {
+                        cantidadCompartidos: {
+                            $size: '$registrosCompartidos'
+                        }
+                    }
+                },
+
+                // Ordena antes de paginar para que los resultados sean correctos.
+                { $sort: criterioOrden },
+
+                // Devuelve solo el bloque solicitado.
+                { $skip: offset },
+                { $limit: limit },
+
+                // Obtiene los datos publicos del autor.
+                {
+                    $lookup: {
+                        from: 'usuarios',
+                        localField: 'autor',
+                        foreignField: '_id',
+                        as: 'autor'
+                    }
+                },
+                { $unwind: '$autor' },
+
+                // Define los campos que recibira el frontend.
+                {
+                    $project: {
+                        titulo: 1,
+                        mensaje: 1,
+                        imagen: 1,
+                        autor: {
+                            _id: '$autor._id',
+                            nombre: '$autor.nombre',
+                            apellido: '$autor.apellido',
+                            username: '$autor.username',
+                            imagenPerfil: '$autor.imagenPerfil'
+                        },
+                        createdAt: 1,
+                        updatedAt: 1,
+                        cantidadMeGusta: 1,
+                        cantidadGuardados: 1,
+                        cantidadCompartidos: 1,
+
+                        // Indica si el usuario autenticado dio Me gusta.
+                        meGustaUsuario: {
+                            $in: [
+                                new Types.ObjectId(usuarioActualId),
+                                { $ifNull: ['$meGusta', []] }
+                            ]
+                        },
+
+                        // Indica si el usuario autenticado guardo la publicacion.
+                        guardadaUsuario: {
+                            $gt: [
+                                {
+                                    $size: {
+                                        $filter: {
+                                            input: '$registrosGuardados',
+                                            as: 'guardado',
+                                            cond: {
+                                                $eq: [
+                                                    '$$guardado.usuario',
+                                                    new Types.ObjectId(usuarioActualId)
+                                                ]
+                                            }
+                                        }
+                                    }
+                                },
+                                0
+                            ]
+                        }
+                    }
+                }
+            ]).exec(),
+
+            // Cuenta todas las publicaciones que coinciden con el filtro,
+            // no solamente las de la pagina actual.
             this.modelo.countDocuments(filtro).exec()
         ]);
 
-        return { items: publicaciones, total, offset, limit };
+        return {
+            items: publicaciones,
+            total,
+            offset,
+            limit
+        };
     }
 
+    // Obtiene una publicacion por su ID e indica si el usuario actual
+    // le dio Me gusta y si la tiene guardada.
     async obtenerPorId(id: string, usuarioActualId: string) {
         if (!Types.ObjectId.isValid(id)) {
             throw new BadRequestException('ID de publicacion invalido');
         }
+
         const publicacion = await this.modelo
             .findOne({ _id: id, eliminada: false })
             .select('+meGusta')
@@ -153,8 +282,15 @@ export class PublicacionesService {
             throw new NotFoundException('Publicacion no encontrada');
         }
 
+        // Obtiene los Me gusta de la publicacion.
         const likes = publicacion.meGusta ?? [];
-        
+
+        // Comprueba si el usuario actual guardo esta publicacion.
+        const guardada = await this.guardados.exists({
+            usuario: new Types.ObjectId(usuarioActualId),
+            publicacion: new Types.ObjectId(id)
+        });
+
         return {
             _id: publicacion._id,
             titulo: publicacion.titulo,
@@ -162,7 +298,8 @@ export class PublicacionesService {
             imagen: publicacion.imagen,
             autor: publicacion.autor,
             cantidadMeGusta: likes.length,
-            meGustaUsuario: likes.some((idUsuario) => idUsuario.toString() === usuarioActualId),
+            meGustaUsuario: likes.some(idUsuario => idUsuario.toString() === usuarioActualId),
+            guardadaUsuario: !!guardada,
             createdAt: publicacion.createdAt,
             updatedAt: publicacion.updatedAt
         };
@@ -322,6 +459,92 @@ export class PublicacionesService {
             publicacionId: publicacion._id.toString(),
             guardada: false
         };
+    }
+
+
+    // Devuelve las publicaciones guardadas por el usuario autenticado.
+    async listarGuardadas(usuarioId: string) {
+        // Verifica que el ID recibido sea valido.
+        if (!Types.ObjectId.isValid(usuarioId)) {
+            throw new BadRequestException('ID de usuario invalido');
+        }
+
+        const items = await this.guardados.aggregate([
+            // Busca exclusivamente los guardados del usuario actual.
+            {$match: {usuario: new Types.ObjectId(usuarioId)}},
+            // Muestra primero las publicaciones guardadas mas recientemente.
+            {$sort: {createdAt: -1}},
+            // Recupera los datos de cada publicacion guardada.
+            {
+                $lookup: {
+                    from: 'publicacions',
+                    localField: 'publicacion',
+                    foreignField: '_id',
+                    as: 'datosPublicacion'
+                }
+            },
+            {$unwind: '$datosPublicacion'},
+            // No muestra publicaciones eliminadas.
+            {$match: {'datosPublicacion.eliminada': false}},
+            // Recupera los datos del autor de cada publicacion.
+            {
+                $lookup: {
+                    from: 'usuarios',
+                    localField: 'datosPublicacion.autor',
+                    foreignField: '_id',
+                    as: 'datosAutor'
+                }
+            },
+            {$unwind: '$datosAutor'},
+            // Devuelve los campos que necesita la tarjeta de publicacion.
+            {
+                $project: {
+                    _id: '$datosPublicacion._id',
+                    titulo: '$datosPublicacion.titulo',
+                    mensaje: '$datosPublicacion.mensaje',
+                    imagen: '$datosPublicacion.imagen',
+                    createdAt: '$datosPublicacion.createdAt',
+                    updatedAt: '$datosPublicacion.updatedAt',
+
+                    autor: {
+                        _id: '$datosAutor._id',
+                        nombre: '$datosAutor.nombre',
+                        apellido: '$datosAutor.apellido',
+                        username: '$datosAutor.username',
+                        imagenPerfil: '$datosAutor.imagenPerfil'
+                    },
+
+                    // Calcula la cantidad actual de Me gusta.
+                    cantidadMeGusta: {
+                        $size: {
+                            $ifNull: [
+                                '$datosPublicacion.meGusta',
+                                []
+                            ]
+                        }
+                    },
+
+                    // Informa que esta publicacion esta guardada
+                    // por el usuario que consulta la pantalla.
+                    guardadaUsuario: {$literal: true},
+
+                    // Indica si el usuario actual dio Me gusta.
+                    meGustaUsuario: {
+                        $in: [
+                            new Types.ObjectId(usuarioId),
+                            {
+                                $ifNull: [
+                                    '$datosPublicacion.meGusta',
+                                    []
+                                ]
+                            }
+                        ]
+                    }
+                }
+            }
+        ]).exec();
+
+        return {items, total: items.length};
     }
 
     // Compartir una publicacion con otro usuario

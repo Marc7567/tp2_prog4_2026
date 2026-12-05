@@ -127,13 +127,21 @@ export class PublicacionesController {
 
     // Devuelve las publicaciones compartidas con el usuario autenticado.
     // Se declara antes de @Get(':id') para distinguir la ruta estatica.
-    @Get('compartidas')
+    @Get('compartidos')
     @UseGuards(AuthGuard)
-    listarCompartidas(@Req() request: RequestAutenticado) {
-        return this.publicacionesService.listarCompartidas(
-            request.user.sub
-        );
+    listarCompartidas(
+        @Req() request: Request & { user: { sub: string } }
+    ) {
+        return this.publicacionesService.listarCompartidas(request.user.sub);
     }
+
+    // Lista las publicaciones guardadas por el usuario autenticado.
+    @Get('guardados')
+    @UseGuards(AuthGuard)
+    listarGuardadas(@Req() request: RequestAutenticado) {
+        return this.publicacionesService.listarGuardadas(request.user.sub);
+    }
+
 
     // Obtiene una publicacion por su ID. Requiere autenticacion.
     @Get(':id')

@@ -48,6 +48,7 @@
     }
 
     <div class="publication-actions">
+        <!-- Botón para dar me gusta a la publicación -->
         <button
             type="button"
             (click)="$event.stopPropagation(); meGusta.emit(publicacion)"
@@ -55,6 +56,28 @@
         >
             {{ publicacion.meGustaUsuario ? 'Quitar me gusta' : 'Me gusta' }}
             ({{ publicacion.cantidadMeGusta }})
+        </button>
+
+        <!-- Botón para guardar la publicación -->
+        <button
+            type="button"
+            (click)="$event.stopPropagation(); alternarGuardado()"
+            [disabled]="guardando || accionEnCurso"
+        >
+            @if (guardando) {
+                Actualizando...
+            } @else {
+                {{ publicacion.guardadaUsuario ? 'Quitar de guardados' : 'Guardar' }}
+            }
+        </button>
+
+        <!-- Botón para compartir la publicación -->
+        <button
+            type="button"
+            class="share-button"
+            (click)="$event.stopPropagation(); abrirModalCompartir()"
+        >
+            Compartir
         </button>
 
         @if (puedeEliminar()) {
@@ -77,4 +100,108 @@
             (click)="$event.stopPropagation()"
         />
     }
+
+    <!-- error al guardar una publicacion -->
+    @if (errorGuardado) {
+        <p class="message error" role="alert">{{ errorGuardado }}</p>
+    }
 </article>
+
+<!-- modal de compartir -->
+@if (mostrarModalCompartir) {
+    <div
+        class="share-modal-backdrop"
+        (click)="cerrarModalCompartir()"
+    >
+        <section
+            class="share-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="share-modal-title"
+            (click)="$event.stopPropagation()"
+        >
+            <h2 id="share-modal-title">Compartir publicacion</h2>
+
+            <p>Selecciona el usuario que recibira esta publicacion.</p>
+
+            @if (cargandoDestinatarios) {
+                <p>Cargando usuarios...</p>
+            } @else {
+                @if (destinatarios.length === 0) {
+                    <p>No hay usuarios habilitados para compartir.</p>
+                } @else {
+                    <label for="destinatario">Destinatario</label>
+
+                    <select
+                        id="destinatario"
+                        name="destinatario"
+                        [(ngModel)]="destinatarioSeleccionado"
+                    >
+                        <option value="">Selecciona un usuario</option>
+
+                        @for (usuario of destinatarios; track usuario._id) {
+                            <option [value]="usuario._id">
+                                {{ usuario.nombre }}
+                                {{ usuario.apellido }}
+                                ({{ usuario.username }})
+                            </option>
+                        }
+                    </select>
+                }
+            }
+
+            @if (errorCompartir) {
+                <p class="share-error" role="alert">
+                    {{ errorCompartir }}
+                </p>
+            }
+
+            <div class="share-modal-actions">
+                <button
+                    type="button"
+                    class="share-cancel-button"
+                    (click)="cerrarModalCompartir()"
+                    [disabled]="compartiendo"
+                >
+                    Cancelar
+                </button>
+
+                <button
+                    type="button"
+                    class="share-confirm-button"
+                    (click)="confirmarCompartir()"
+                    [disabled]="
+                        cargandoDestinatarios ||
+                        !destinatarioSeleccionado ||
+                        compartiendo
+                    "
+                >
+                    {{ compartiendo ? 'Compartiendo...' : 'Compartir' }}
+                </button>
+            </div>
+        </section>
+    </div>
+}
+
+<!-- modal de exito al Compartir publicacion -->
+@if (mostrarModalExitoCompartir) {
+    <div
+        class="success-modal-overlay"
+        (click)="cerrarModalExitoCompartir()"
+        role="presentation"
+    >
+        <section
+            class="success-modal"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="titulo-exito-compartir"
+            (click)="$event.stopPropagation()"
+        >
+            <h2 id="titulo-exito-compartir">
+                Publicacion compartida
+            </h2>
+
+            <p>La publicacion se compartio correctamente.</p>
+        </section>
+    </div>
+}
