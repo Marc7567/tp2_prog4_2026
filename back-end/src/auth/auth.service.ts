@@ -46,7 +46,7 @@ export class AuthService {
             throw new UnauthorizedException('Credenciales incorrectas');
         }
 
-        // Guardamos el ingreso.
+        // Guardamos el ingreso. (para estadistica ingreso por dia)
         await this.actividadService.registrarLogin(usuario._id.toString());
 
         // Datos que se guardan dentro del JWT.
@@ -57,10 +57,14 @@ export class AuthService {
             rol: usuario.rol,
         };
 
+        // Generamos el token JWT utilizando this.jwtService
+        // .signAsync(payload): genera el token con los datos del payload (datos del usuario)
         const accessToken = await this.jwtService.signAsync(payload);
+
+        // convertimos el doc del usuario de MongoDB en un objeto.
         const resultado = usuario.toObject();
 
-        // Devuelve el token y los datos publicos del usuario.
+        // Devuelve el token y los datos del usuario.
         return {
             access_token: accessToken,
             usuario: {
@@ -75,8 +79,8 @@ export class AuthService {
                 rol: resultado.rol,
                 habilitado: resultado.habilitado ?? true,
                 createdAt: resultado.createdAt,
-                updatedAt: resultado.updatedAt,
-            },
+                updatedAt: resultado.updatedAt
+            }
         };
     }
 

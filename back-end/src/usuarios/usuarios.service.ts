@@ -29,6 +29,7 @@ export class UsuariosService {
     }
 
     // Valida duplicados, cifra la contrasena y crea el usuario.
+    // Registra Usuario
     async crear(
         datos: CrearUsuarioDto & { rol?: 'usuario' | 'administrador' },
         imagenPerfil = '',
@@ -51,7 +52,11 @@ export class UsuariosService {
             throw new ConflictException('Ya existe un usuario con ese nombre de usuario');
         }
 
+        // hash: transforma la contrasena en un hash,
+        // guarda una cadena de texto cifrada.
+        // ej: Clave123  -> $2b$10$...
         const passwordCifrada = await hash(datos.password, 10);
+        // , 10): representa la cant. iteraciones que ejecutara el hash
 
         const usuario = await this.modelo.create({
             nombre: datos.nombre.trim(),
@@ -88,10 +93,12 @@ export class UsuariosService {
         return this.modelo.findById(id).exec();
     }
     
+    // metodo para deshabilitar el estado de un usuario
     async deshabilitarUsuario(id: string) {
         return this.cambiarHabilitacion(id, false);
     }
 
+    // metodo para Habilitar el estado de un usuario
     async habilitarUsuario(id: string) {
         return this.cambiarHabilitacion(id, true);
     }

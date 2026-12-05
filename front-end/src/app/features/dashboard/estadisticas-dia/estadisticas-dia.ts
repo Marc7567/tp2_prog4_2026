@@ -2,8 +2,9 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { forkJoin, Subscription } from 'rxjs';
-import { EstadisticasService, IngresosPorUsuario, MeGustaPorDia } from '../../../core/services/estadisticas.service.js';
+import { delay, forkJoin, Subscription } from 'rxjs';
+import { finalize } from 'rxjs/operators';
+import { EstadisticasService, IngresosPorUsuario, MeGustaPorDia, VisitasPorDia } from '../../../core/services/estadisticas.service.js';
 
 @Component({
   selector: 'app-estadisticas-dia',
@@ -17,11 +18,16 @@ export class EstadisticasDia implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly cdr = inject(ChangeDetectorRef);
 
-  fecha = '';
-  fechaConsultada = '';
+  desde = '';
+  hasta = '';
+
+  fechaDesdeConsultada = '';
+  fechaHastaConsultada = '';
 
   ingresos: IngresosPorUsuario[] = [];
   meGustaDiarios: MeGustaPorDia[] = [];
+  visitasDiarias: VisitasPorDia[] = [];
+
   totalVisitas = 0;
 
   cargando = false;
@@ -32,9 +38,14 @@ export class EstadisticasDia implements OnInit, OnDestroy {
   private consultaActual: Subscription | null = null;
 
   ngOnInit(): void {
-    this.fecha = this.fechaLocal(new Date());
+    const hoy = new Date();
+    const haceSeisDias = new Date(hoy);
 
-    // La carga inicial muestra las estadisticas del dia actual.
+    haceSeisDias.setDate(hoy.getDate() - 6);
+
+    this.desde = this.fechaLocal(haceSeisDias);
+    this.hasta = this.fechaLocal(hoy);
+
     this.cargarEstadisticas();
   }
 
@@ -54,7 +65,7 @@ export class EstadisticasDia implements OnInit, OnDestroy {
     return `${anio}-${mes}-${dia}`;
   }
 
-  private fechaValida(fecha: string): boolean {
+  fechaValida(fecha: string): boolean {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
       return false;
     }
@@ -68,93 +79,138 @@ export class EstadisticasDia implements OnInit, OnDestroy {
       && anio > 0;
   }
 
-  private validarFecha(): boolean {
+  validarFechas(): boolean {
     this.errorFecha = '';
 
-    if (!this.fecha) {
-      this.errorFecha = 'Selecciona el dia que queres consultar.';
-    } else if (!this.fechaValida(this.fecha)) {
-      this.errorFecha = 'La fecha seleccionada no es valida.';
-    } else if (this.fecha > this.fechaMaxima) {
-      this.errorFecha = 'No podes seleccionar una fecha futura.';
+    if (!this.desde || !this.hasta) {
+      this.errorFecha = 'Selecciona las fechas desde y hasta.';
+    } else if (
+      !this.fechaValida(this.desde) ||
+      !this.fechaValida(this.hasta)
+    ) {
+      this.errorFecha = 'Una de las fechas seleccionadas no es valida.';
+    } else if (
+      this.desde > this.fechaMaxima ||
+      this.hasta > this.fechaMaxima
+    ) {
+      this.errorFecha = 'No podes seleccionar fechas futuras.';
+    } else if (this.desde > this.hasta) {
+      this.errorFecha = 'La fecha desde no puede ser posterior a hasta.';
     }
 
     return this.errorFecha === '';
   }
 
   cargarEstadisticas(): void {
-    // Cancelamos una consulta anterior, si existe.
     this.consultaActual?.unsubscribe();
     this.consultaActual = null;
 
     this.error = '';
     this.consultado = false;
 
-    // Validamos la fecha antes de consultar el backend.
-    if (!this.validarFecha()) {
+    if (!this.validarFechas()) {
       this.cdr.detectChanges();
       return;
     }
 
-    // Guardamos la fecha exacta que se esta consultando.
-    const fechaConsultada = this.fecha;
+    const desdeConsultado = this.desde;
+    const hastaConsultado = this.hasta;
 
     this.cargando = true;
     this.cdr.detectChanges();
 
     this.consultaActual = forkJoin({
       ingresos: this.estadisticasService.ingresosPorUsuario(
-        fechaConsultada,
-        fechaConsultada
+        desdeConsultado,
+        hastaConsultado
       ),
       meGusta: this.estadisticasService.meGustaPorDia(
-        fechaConsultada,
-        fechaConsultada
+        desdeConsultado,
+        hastaConsultado
       ),
       visitas: this.estadisticasService.visitasPerfil(
-        fechaConsultada,
-        fechaConsultada
+        desdeConsultado,
+        hastaConsultado
       )
-    }).subscribe({
+    })
+    .pipe(delay(600))
+    .subscribe({
       next: datos => {
         this.ingresos = datos.ingresos;
-        this.meGustaDiarios = this.completarDia(
+
+        this.meGustaDiarios = this.completarRango(
           datos.meGusta,
-          fechaConsultada
+          desdeConsultado,
+          hastaConsultado
         );
+
+        this.visitasDiarias = this.completarRango(
+          datos.visitas.porDia,
+          desdeConsultado,
+          hastaConsultado
+        );
+
         this.totalVisitas = datos.visitas.cantidad;
 
-        this.fechaConsultada = fechaConsultada;
+        this.fechaDesdeConsultada = desdeConsultado;
+        this.fechaHastaConsultada = hastaConsultado;
+
         this.consultado = true;
         this.cargando = false;
 
-        this.cdr.detectChanges();
+        this.cdr.markForCheck();
       },
       error: error => {
         console.error(
-          'Error al cargar las estadisticas por dia:',
+          'Error al cargar las estadisticas por rango de fechas:',
           error
         );
 
         this.error = 'No se pudieron cargar las estadisticas.';
         this.cargando = false;
         this.consultado = false;
-
-        this.cdr.detectChanges();
+        this.cdr.markForCheck();
       }
     });
   }
 
-  private completarDia(
-    datos: MeGustaPorDia[],
-    fecha: string
-  ): MeGustaPorDia[] {
-    const registro = datos.find(dato => dato.fecha === fecha);
+  private completarRango(
+    datos: VisitasPorDia[],
+    desde: string,
+    hasta: string
+  ): VisitasPorDia[];
 
-    return [{
-      fecha,
-      cantidad: registro?.cantidad ?? 0
-    }];
+  private completarRango(
+    datos: MeGustaPorDia[],
+    desde: string,
+    hasta: string
+  ): MeGustaPorDia[];
+
+  private completarRango(
+    datos: (VisitasPorDia | MeGustaPorDia)[],
+    desde: string,
+    hasta: string
+  ): (VisitasPorDia | MeGustaPorDia)[] {
+    const cantidades = new Map(
+      datos.map(dato => [dato.fecha, dato.cantidad])
+    );
+
+    const resultado: (VisitasPorDia | MeGustaPorDia)[] = [];
+    const fechaActual = new Date(`${desde}T12:00:00`);
+    const fechaFinal = new Date(`${hasta}T12:00:00`);
+
+    while (fechaActual <= fechaFinal) {
+      const fecha = this.fechaLocal(fechaActual);
+
+      resultado.push({
+        fecha,
+        cantidad: cantidades.get(fecha) ?? 0
+      });
+
+      fechaActual.setDate(fechaActual.getDate() + 1);
+    }
+
+    return resultado;
   }
 
   nombreUsuario(usuario: IngresosPorUsuario): string {
@@ -174,6 +230,13 @@ export class EstadisticasDia implements OnInit, OnDestroy {
     return Math.max(
       1,
       ...this.meGustaDiarios.map(dato => dato.cantidad)
+    );
+  }
+
+  get maxVisitas(): number {
+    return Math.max(
+      1,
+      ...this.visitasDiarias.map(dato => dato.cantidad)
     );
   }
 
@@ -197,6 +260,32 @@ export class EstadisticasDia implements OnInit, OnDestroy {
 
   alturaBarraMeGusta(cantidad: number): number {
     return (cantidad / this.maxMeGusta) * 100;
+  }
+
+  posicionXVisita(indice: number): number {
+    const ancho = 640;
+    const margen = 30;
+
+    if (this.visitasDiarias.length <= 1) {
+      return margen + ancho / 2;
+    }
+
+    return margen + (indice / (this.visitasDiarias.length - 1)) * ancho;
+  }
+
+  posicionYVisita(cantidad: number): number {
+    const altoUtil = 160;
+    const margenInferior = 190;
+
+    return margenInferior - (cantidad / this.maxVisitas) * altoUtil;
+  }
+
+  get puntosLineaVisitas(): string {
+    return this.visitasDiarias
+      .map((dato, indice) =>
+        `${this.posicionXVisita(indice)},${this.posicionYVisita(dato.cantidad)}`
+      )
+      .join(' ');
   }
 
   fechaCorta(fecha: string): string {

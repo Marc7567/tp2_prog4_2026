@@ -206,15 +206,57 @@ export class ActividadService {
             throw new BadRequestException('El usuario no es valido.');
         }
 
-        // Cuenta las visitas cuyo destinatario es este usuario y que ocurrieron
-        // dentro del periodo seleccionado.
-        const resultado = await this.actividadModel.countDocuments({
-            tipo: 'visita-perfil',
-            perfilVisitado: new Types.ObjectId(usuarioId),
-            fecha: { $gte: inicio, $lt: fin }
-        });
+        const resultado = await this.actividadModel.aggregate([
+            {
+                $match: {
+                    tipo: 'visita-perfil',
+                    perfilVisitado: new Types.ObjectId(usuarioId),
+                    fecha: { $gte: inicio, $lt: fin }
+                }
+            },
+            {
+                $facet: {
+                    total: [
+                        { $count: 'cantidad' }
+                    ],
+                    porDia: [
+                        {
+                            $group: {
+                                _id: {
+                                    $dateToString: {
+                                        format: '%Y-%m-%d',
+                                        date: '$fecha',
+                                        timezone: 'America/Argentina/Buenos_Aires'
+                                    }
+                                },
+                                cantidad: { $sum: 1 }
+                            }
+                        },
+                        {
+                            $project: {
+                                _id: 0,
+                                fecha: '$_id',
+                                cantidad: 1
+                            }
+                        },
+                        { $sort: { fecha: 1 } }
+                    ]
+                }
+            },
+            {
+                $project: {
+                    _id: 0,
+                    cantidad: {
+                        $ifNull: [
+                            { $arrayElemAt: ['$total.cantidad', 0] },
+                            0
+                        ]
+                    },
+                    porDia: 1
+                }
+            }
+        ]);
 
-        // Se devuelve un objeto para mantener una respuesta facil de consumir.
-        return { cantidad: resultado };
+        return resultado[0] ?? { cantidad: 0, porDia: [] };
     }
 }

@@ -18,10 +18,7 @@ export class EstadisticasService {
         private readonly comentariosModel: Model<Comentario>
     ) { }
 
-    async publicacionesPorUsuario(
-        desdeTexto: string,
-        hastaTexto: string
-    ) {
+    async publicacionesPorUsuario(desdeTexto: string, hastaTexto: string) {
         const rango = this.validarRango(desdeTexto, hastaTexto);
 
         return this.publicacionesModel.aggregate([
@@ -111,10 +108,7 @@ export class EstadisticasService {
         ]).exec();
     }
 
-    async comentariosPorPublicacion(
-        desdeTexto: string,
-        hastaTexto: string
-    ) {
+    async comentariosPorPublicacion(desdeTexto: string, hastaTexto: string) {
         const rango = this.validarRango(desdeTexto, hastaTexto);
 
         return this.comentariosModel.aggregate([
@@ -155,46 +149,42 @@ export class EstadisticasService {
         ]).exec();
     }
 
-    private validarRango(
-        desdeTexto: string,
-        hastaTexto: string
-    ): RangoFechas {
-        const validarFecha = (texto: string): Date | null => {
-            if (!/^\d{4}-\d{2}-\d{2}$/.test(texto ?? '')) {
-                return null;
-            }
-
-            const [anio, mes, dia] = texto.split('-').map(Number);
-            const fecha = new Date(Date.UTC(anio, mes - 1, dia));
-
-            if (
-                fecha.getUTCFullYear() !== anio ||
-                fecha.getUTCMonth() !== mes - 1 ||
-                fecha.getUTCDate() !== dia
-            ) {
-                return null;
-            }
-
-            return fecha;
-        };
-
-        const desde = validarFecha(desdeTexto);
-        const hasta = validarFecha(hastaTexto);
-
-        if (!desde || !hasta) {
-            throw new BadRequestException(
-                'Las fechas deben tener formato YYYY-MM-DD y ser validas'
-            );
+    
+    private validarRango(desdeTexto: string, hastaTexto: string): RangoFechas {
+    const validarFecha = (texto: string): Date | null => {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(texto ?? '')) {
+            return null;
         }
 
-        if (desde.getTime() > hasta.getTime()) {
-            throw new BadRequestException(
-                'La fecha desde no puede ser posterior a la fecha hasta',
-            );
+        const [anio, mes, dia] = texto.split('-').map(Number);
+        const fechaUTC = new Date(Date.UTC(anio, mes - 1, dia));
+
+        if (
+            fechaUTC.getUTCFullYear() !== anio ||
+            fechaUTC.getUTCMonth() !== mes - 1 ||
+            fechaUTC.getUTCDate() !== dia
+        ) {
+            return null;
         }
 
-        const hastaExclusivo = new Date(hasta);
-        hastaExclusivo.setUTCDate(hastaExclusivo.getUTCDate() + 1);
+        // Medianoche de Argentina (UTC-3).
+        return new Date(`${texto}T03:00:00.000Z`);
+    };
+
+    const desde = validarFecha(desdeTexto);
+    const hasta = validarFecha(hastaTexto);
+
+    if (!desde || !hasta) {
+        throw new BadRequestException('Las fechas deben ser validas y tener el formato YYYY-MM-DD');
+    }
+
+    if (desde.getTime() > hasta.getTime()) {
+        throw new BadRequestException('La fecha "Desde" no puede ser posterior a la fecha "Hasta"');
+    }
+
+    // Incluye el dia final completo.
+    const hastaExclusivo = new Date(hasta);
+    hastaExclusivo.setUTCDate(hastaExclusivo.getUTCDate() + 1);
 
         return { desde, hastaExclusivo };
     }
