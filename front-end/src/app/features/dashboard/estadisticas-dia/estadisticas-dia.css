@@ -59,22 +59,7 @@
 .filter-field label {
     font-size: 0.9rem;
     font-weight: 600;
-}
-
-.filter-field input {
-    width: 100%;
-    min-height: 42px;
-    padding: 9px 10px;
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-    background: #fff;
-    color: #202938;
-    font: inherit;
-}
-
-.filter-field input:focus-visible {
-    outline: 2px solid #5260ff;
-    outline-offset: 2px;
+    color: #303447;
 }
 
 .apply-button {
@@ -285,13 +270,6 @@
     white-space: nowrap;
 }
 
-.visits-card {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 16px;
-}
-
 .visits-number {
     color: #5260ff;
     font-size: clamp(2.5rem, 6vw, 4rem);
@@ -345,11 +323,6 @@
     gap: 8px;
 }
 
-.filter-field label {
-    font-weight: 600;
-    color: #303447;
-}
-
 .filter-field input {
     min-height: 44px;
     padding: 10px 12px;
@@ -387,4 +360,98 @@
 .boton-aplicar:disabled {
     opacity: 0.6;
     cursor: not-allowed;
+}
+
+
+
+.chart-grid-line {
+    stroke: var(--border-color, #d9dce5);
+    stroke-width: 1;
+    stroke-dasharray: 4 4;
+}
+
+.chart-axis-value,
+.chart-date-label {
+    fill: var(--text-secondary, #777d8c);
+    font-size: 12px;
+}
+
+/* Grafica de visitas al perfil */
+.visits-card {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    min-width: 0;
+}
+
+.visits-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    margin-bottom: 16px;
+}
+
+.visits-heading > div {
+    flex: 1 1 250px;
+    min-width: 0;
+}
+
+.visits-heading h2 {
+    margin: 0 0 7px;
+    font-size: 1.2rem;
+}
+
+.visits-heading p {
+    margin: 0;
+    color: #64748b;
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+.visits-heading .chart-total {
+    flex-shrink: 0;
+}
+
+.line-chart-container {
+    width: 100%;
+    min-width: 0;
+    padding: 12px 4px 0;
+    overflow-x: auto;
+    border-bottom: 1px solid #e1e6ed;
+}
+
+.visits-line-chart {
+    display: block;
+    width: 100%;
+    min-width: 500px;
+    height: 220px;
+}
+
+.chart-grid-line {
+    stroke: #e1e6ed;
+    stroke-width: 1;
+    stroke-dasharray: 4 4;
+}
+
+.chart-axis-value,
+.chart-date-label {
+    fill: #64748b;
+    font-size: 12px;
+}
+
+.visits-line {
+    fill: none;
+    stroke: #5260ff;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.visits-point {
+    fill: #5260ff;
+    stroke: #fff;
+    stroke-width: 2;
 }

@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, HostListener, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { PublicacionesService } from '../../core/services/publicaciones.service.js';
 import { Publicacion } from '../../core/models/publicacion.interface.js';
@@ -9,29 +9,31 @@ import { PublicacionDetail } from '../publicacion-detail/publicacion-detail.js';
   standalone: true,
   imports: [FormsModule, PublicacionDetail],
   templateUrl: './home.html',
-  styleUrl: './home.css',
+  styleUrl: './home.css'
 })
-
 export class Home implements OnInit {
   private publicacionesService = inject(PublicacionesService);
 
   publicaciones = signal<Publicacion[]>([]);
   cargando = signal(true);
+  cargandoMas = signal(false);
   publicando = signal(false);
   error = signal('');
   mensaje = signal('');
 
   orden = 'fecha';
-  pagina = signal(0);
   total = signal(0);
   limite = 5;
+
+  // Indica si quedan publicaciones por cargar.
+  hayMasPublicaciones = signal(true);
 
   titulo = '';
   texto = '';
   imagenSeleccionada = signal<File | null>(null);
   accionEnCurso = signal('');
 
-  // Control del modal de eliminacion
+  // Control del modal de eliminacion.
   publicacionPendienteEliminar = signal<Publicacion | null>(null);
   eliminando = signal(false);
 
@@ -42,46 +44,119 @@ export class Home implements OnInit {
     this.cargarPublicaciones();
   }
 
+  // Detecta cuando el usuario se acerca al final de la pagina.
+  @HostListener('window:scroll')
+  HacerScroll(): void {
+    if (this.cargando() || this.cargandoMas() || !this.hayMasPublicaciones()) {
+      return;
+    }
+
+    const posicionActual = window.innerHeight + window.scrollY;
+    const alturaTotal = document.documentElement.scrollHeight;
+
+    // Carga mas publicaciones cuando faltan 300 px para llegar al final.
+    if (posicionActual >= alturaTotal - 300) {
+      this.cargarMasPublicaciones();
+    }
+  }
+
+  // Carga inicial o reinicio del listado.
   cargarPublicaciones(): void {
     this.cargando.set(true);
     this.error.set('');
+    this.publicaciones.set([]);
+    this.total.set(0);
+    this.hayMasPublicaciones.set(true);
 
     this.publicacionesService
-      .listar(this.orden, this.pagina() * this.limite, this.limite)
+      .listar(this.orden, 0, this.limite)
       .subscribe({
         next: (respuesta) => {
           this.publicaciones.set(respuesta.items);
           this.total.set(respuesta.total);
+          this.hayMasPublicaciones.set(
+            respuesta.items.length < respuesta.total
+          );
           this.cargando.set(false);
         },
         error: (error) => {
           const detalle = error?.error?.message;
+
           this.error.set(
             Array.isArray(detalle)
               ? detalle.join(', ')
-              : detalle || 'No se pudieron cargar las publicaciones',
+              : detalle || 'No se pudieron cargar las publicaciones'
           );
+
           this.cargando.set(false);
         }
-      }
-    );
+      });
   }
 
-  cambiarOrden(orden: string): void {
-    this.orden = orden;
-    this.pagina.set(0);
-    this.cargarPublicaciones();
-  }
-
-  cambiarPagina(direccion: number): void {
-    const nuevaPagina = this.pagina() + direccion;
-    const totalPaginas = Math.ceil(this.total() / this.limite);
-
-    if (nuevaPagina < 0 || nuevaPagina >= totalPaginas) {
+  // Agrega el siguiente grupo sin borrar las publicaciones existentes.
+  cargarMasPublicaciones(): void {
+    if (
+      this.cargando() ||
+      this.cargandoMas() ||
+      !this.hayMasPublicaciones()
+    ) {
       return;
     }
 
-    this.pagina.set(nuevaPagina);
+    this.cargandoMas.set(true);
+    this.error.set('');
+
+    // La cantidad ya cargada determina el siguiente offset.
+    const offset = this.publicaciones().length;
+
+    this.publicacionesService
+      .listar(this.orden, offset, this.limite)
+      .subscribe({
+        next: (respuesta) => {
+          // Evita agregar publicaciones que ya estaban en el listado.
+          const idsExistentes = new Set(
+            this.publicaciones().map(publicacion => publicacion._id)
+          );
+
+          const nuevasPublicaciones = respuesta.items.filter(
+            publicacion => !idsExistentes.has(publicacion._id)
+          );
+
+          this.publicaciones.update(lista => [
+            ...lista,
+            ...nuevasPublicaciones
+          ]);
+
+          this.total.set(respuesta.total);
+
+          // Si no hay mas resultados, se detienen las solicitudes.
+          this.hayMasPublicaciones.set(
+            offset + respuesta.items.length < respuesta.total
+          );
+
+          this.cargandoMas.set(false);
+        },
+        error: (error) => {
+          const detalle = error?.error?.message;
+
+          this.error.set(
+            Array.isArray(detalle)
+              ? detalle.join(', ')
+              : detalle || 'No se pudieron cargar mas publicaciones'
+          );
+
+          this.cargandoMas.set(false);
+        }
+      });
+  }
+
+  // Cambia el orden y vuelve a cargar desde el principio.
+  cambiarOrden(orden: string): void {
+    if (this.orden === orden) {
+      return;
+    }
+
+    this.orden = orden;
     this.cargarPublicaciones();
   }
 
@@ -113,7 +188,9 @@ export class Home implements OnInit {
   }
 
   crearPublicacion(): void {
-    if (this.publicando()) return;
+    if (this.publicando()) {
+      return;
+    }
 
     const titulo = this.titulo.trim();
     const texto = this.texto.trim();
@@ -143,6 +220,7 @@ export class Home implements OnInit {
     datos.append('mensaje', texto);
 
     const imagen = this.imagenSeleccionada();
+
     if (imagen) {
       datos.append('imagen', imagen);
     }
@@ -156,25 +234,30 @@ export class Home implements OnInit {
         this.titulo = '';
         this.texto = '';
         this.imagenSeleccionada.set(null);
-        this.pagina.set(0);
         this.mensaje.set('La publicacion se creo correctamente');
         this.publicando.set(false);
+
+        // La nueva publicacion puede modificar el orden del listado.
         this.cargarPublicaciones();
       },
       error: (error) => {
         const detalle = error?.error?.message;
+
         this.error.set(
           Array.isArray(detalle)
             ? detalle.join(', ')
-            : detalle || 'No se pudo crear la publicacion',
+            : detalle || 'No se pudo crear la publicacion'
         );
+
         this.publicando.set(false);
-      },
+      }
     });
   }
 
   alternarMeGusta(publicacion: Publicacion): void {
-    if (this.accionEnCurso()) return;
+    if (this.accionEnCurso()) {
+      return;
+    }
 
     this.accionEnCurso.set(publicacion._id);
     this.error.set('');
@@ -186,8 +269,8 @@ export class Home implements OnInit {
 
     peticion.subscribe({
       next: (respuesta) => {
-        this.publicaciones.update((lista) =>
-          lista.map((item) =>
+        this.publicaciones.update(lista =>
+          lista.map(item =>
             item._id === publicacion._id
               ? {
                 ...item,
@@ -197,22 +280,27 @@ export class Home implements OnInit {
               : item
           )
         );
+
         this.accionEnCurso.set('');
       },
       error: (error) => {
         const detalle = error?.error?.message;
+
         this.error.set(
           Array.isArray(detalle)
             ? detalle.join(', ')
             : detalle || 'No se pudo actualizar el me gusta'
         );
+
         this.accionEnCurso.set('');
       }
     });
   }
 
   solicitarEliminar(publicacion: Publicacion): void {
-    if (this.accionEnCurso() || this.eliminando()) return;
+    if (this.accionEnCurso() || this.eliminando()) {
+      return;
+    }
 
     this.error.set('');
     this.mensaje.set('');
@@ -220,7 +308,9 @@ export class Home implements OnInit {
   }
 
   cancelarEliminar(): void {
-    if (this.eliminando()) return;
+    if (this.eliminando()) {
+      return;
+    }
 
     this.publicacionPendienteEliminar.set(null);
   }
@@ -245,13 +335,17 @@ export class Home implements OnInit {
 
         this.mensaje.set('La publicacion se elimino correctamente');
 
-        // Si era la ultima publicacion de la pagina,
-        // volvemos a la pagina anterior.
-        if (this.publicaciones().length === 1 && this.pagina() > 0) {
-          this.pagina.update((pagina) => pagina - 1);
-        }
+        // Quitamos la publicacion eliminada del listado actual.
+        this.publicaciones.update(lista =>
+          lista.filter(item => item._id !== publicacion._id)
+        );
 
-        this.cargarPublicaciones();
+        this.total.update(cantidad => Math.max(0, cantidad - 1));
+
+        // Si hay mas publicaciones, intentamos completar el listado.
+        if (this.hayMasPublicaciones()) {
+          this.cargarMasPublicaciones();
+        }
       },
       error: (error) => {
         const detalle = error?.error?.message;
@@ -267,9 +361,5 @@ export class Home implements OnInit {
         this.publicacionPendienteEliminar.set(null);
       }
     });
-  }
-
-  get totalPaginas(): number {
-    return Math.ceil(this.total() / this.limite);
   }
 }

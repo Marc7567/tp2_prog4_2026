@@ -42,6 +42,12 @@ export interface MeGustaPorDia {
 // Total de visitas recibidas por el perfil.
 export interface VisitasPerfil {
     cantidad: number;
+    porDia: VisitasPorDia[];
+}
+
+export interface VisitasPorDia {
+    fecha: string;
+    cantidad: number;
 }
 
 @Injectable({

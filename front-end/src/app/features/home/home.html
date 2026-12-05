@@ -102,43 +102,42 @@
       </select>
     </div>
 
-    @if (cargando()) {
-      <p class="status">Cargando publicaciones...</p>
-    } @else if (publicaciones().length === 0) {
-      <p class="status">Todavia no hay publicaciones.</p>
-    } @else {
 
-      @for (publicacion of publicaciones(); track publicacion._id) {
-        <app-publicacion-detail
-          [publicacion]="publicacion"
-          [accionEnCurso]="accionEnCurso() === publicacion._id" 
-          (meGusta)="alternarMeGusta($event)"
-          (eliminar)="solicitarEliminar($event)" 
-        />
+  @if (cargando()) {
+    <p class="status">Cargando publicaciones...</p>
+  } @else if (publicaciones().length === 0) {
+    <p class="status">Todavia no hay publicaciones.</p>
+  } @else {
+    @for (publicacion of publicaciones(); track publicacion._id) {
+      <app-publicacion-detail
+        [publicacion]="publicacion"
+        [accionEnCurso]="accionEnCurso() === publicacion._id"
+        (meGusta)="alternarMeGusta($event)"
+        (eliminar)="solicitarEliminar($event)"
+      />
+    }
+  }
+
+  @if (cargandoMas()) {
+    <p class="status" role="status">Cargando mas publicaciones...</p>
+  }
+
+  @if (error()) {
+    <div class="status">
+      <p class="message error" role="alert">{{ error() }}</p>
+
+      @if (hayMasPublicaciones() && !cargandoMas()) {
+        <button type="button" (click)="cargarMasPublicaciones()">
+          Reintentar carga
+        </button>
       }
-    }
+    </div>
+  }
 
-    @if (total() > 0) {
-      <div class="pagination">
-        <button 
-          type="button" 
-          (click)="cambiarPagina(-1)" 
-          [disabled]="pagina() === 0 || cargando()"
-        >
-          Anterior
-        </button>
+  @if (!cargando() && !cargandoMas() && publicaciones().length > 0 && !hayMasPublicaciones()) {
+    <p class="status">Ya viste todas las publicaciones.</p>
+  }
 
-        <span>Pagina {{ pagina() + 1 }} de {{ totalPaginas }}</span>
-
-        <button 
-          type="button" 
-          (click)="cambiarPagina(1)" 
-          [disabled]="pagina() + 1 >= totalPaginas || cargando()"
-        >
-          Siguiente
-        </button>
-      </div>
-    }
   </div>
 </section>
 
