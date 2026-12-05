@@ -1,6 +1,7 @@
 import { Component, ChangeDetectorRef, EventEmitter, Input, Output, inject } from '@angular/core';
 import { AuthService } from '../../core/services/auth.service.js';
 import { Publicacion } from '../../core/models/publicacion.interface.js';
+import type { UsuarioDestinatario } from '../../core/models/publicacion.interface.js';
 import { Usuario } from '../../core/models/usuario.interface.js';
 import { Router } from '@angular/router';
 import { Comentarios } from '../comentarios/comentarios.js';
@@ -9,6 +10,8 @@ import { InicialesPipe } from '../../shared/pipes/iniciales.pipe.js';
 import { TiempoTranscurridoPipe } from '../../shared/pipes/tiempo-transcurrido.pipe.js';
 import { ConfirmarAccionDirective } from '../../shared/directives/confirmar-accion.directive.js';
 import { PublicacionesService } from '../../core/services/publicaciones.service.js';
+import { FormsModule } from '@angular/forms';
+import { UsuariosService } from '../../core/services/usuarios.service.js';
 
 @Component({
     selector: 'app-publicacion-detail',
@@ -18,7 +21,8 @@ import { PublicacionesService } from '../../core/services/publicaciones.service.
         NombreCompletoPipe,
         InicialesPipe,
         TiempoTranscurridoPipe,
-        ConfirmarAccionDirective
+        ConfirmarAccionDirective,
+        FormsModule
     ],
     templateUrl: './publicacion-detail.html',
     styleUrl: './publicacion-detail.css'
@@ -27,6 +31,7 @@ export class PublicacionDetail {
     private authService = inject(AuthService);
     private router = inject(Router);
     private publicacionesService = inject(PublicacionesService);
+    private usuariosService = inject(UsuariosService);
     private cdr = inject(ChangeDetectorRef);
 
     @Input({ required: true }) publicacion!: Publicacion;
@@ -44,6 +49,19 @@ export class PublicacionDetail {
     }>();
 
     errorGuardado = '';
+
+    // Estado del modal de compartir.
+    mostrarModalCompartir = false;
+    cargandoDestinatarios = false;
+    compartiendo = false;
+    mostrarModalExitoCompartir = false;
+
+    destinatarios: UsuarioDestinatario[] = [];
+    destinatarioSeleccionado = '';
+    errorCompartir = '';
+    mensajeCompartir = '';
+
+
 
     // Comprueba si el usuario actual puede eliminar esta publicacion.
     puedeEliminar(): boolean {
@@ -117,5 +135,83 @@ export class PublicacionDetail {
                 this.cdr.markForCheck();
             }
         });
+    }
+
+    // Abre el modal y carga los destinatarios disponibles.
+    abrirModalCompartir(): void {
+        this.mostrarModalCompartir = true;
+        this.cargandoDestinatarios = true;
+        this.destinatarioSeleccionado = '';
+        this.errorCompartir = '';
+        this.mensajeCompartir = '';
+
+        // Actualiza inmediatamente la vista para mostrar el modal y la carga.
+        this.cdr.detectChanges();
+
+        this.usuariosService.listarParaCompartir().subscribe({
+            next: (usuarios) => {
+                this.destinatarios = usuarios;
+                this.cargandoDestinatarios = false;
+
+                // Refleja los usuarios recibidos sin necesitar otro clic.
+                this.cdr.detectChanges();
+            },
+            error: (error) => {
+                console.error('Error al cargar destinatarios:', error);
+
+                this.errorCompartir = 'No se pudieron cargar los usuarios disponibles.';
+                this.cargandoDestinatarios = false;
+
+                this.cdr.detectChanges();
+            }
+        });
+    }
+
+    // Cierra el modal sin realizar la operacion.
+    cerrarModalCompartir(): void {
+        if (this.compartiendo) return;
+
+        this.mostrarModalCompartir = false;
+        this.destinatarioSeleccionado = '';
+        this.errorCompartir = '';
+        this.cdr.markForCheck();
+    }
+
+    confirmarCompartir(): void {
+        if (this.compartiendo || !this.destinatarioSeleccionado) {
+            return;
+        }
+
+        this.compartiendo = true;
+        this.errorCompartir = '';
+        this.mensajeCompartir = '';
+        this.cdr.detectChanges();
+
+        this.publicacionesService.compartir(
+            this.publicacion._id,
+            this.destinatarioSeleccionado
+        ).subscribe({
+            next: () => {
+                this.compartiendo = false;
+                this.mostrarModalCompartir = false;
+                this.mensajeCompartir = 'Publicacion compartida correctamente.';
+                this.mostrarModalExitoCompartir = true;
+
+                this.cdr.detectChanges();
+            },
+            error: (error) => {
+                console.error('Error al compartir:', error);
+
+                this.compartiendo = false;
+                this.errorCompartir = error?.error?.message ?? 'No se pudo compartir la publicacion.';
+                this.cdr.detectChanges();
+            }
+        });
+    }
+    
+    // Cierra el modal de éxito después de compartir una publicación.
+    cerrarModalExitoCompartir(): void {
+        this.mostrarModalExitoCompartir = false;
+        this.cdr.detectChanges();
     }
 }

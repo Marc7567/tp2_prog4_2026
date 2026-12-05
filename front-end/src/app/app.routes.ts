@@ -34,9 +34,14 @@ export const routes: Routes = [
         loadComponent: () => import('./features/editar-perfil/editar-perfil').then(c => c.EditarPerfil)
     },
     {
-        path: 'guardadas',
+        path: 'guardados',
         canActivate: [authGuard],
         loadComponent: () => import('./features/publicaciones-guardadas/publicaciones-guardadas.js').then(c => c.PublicacionesGuardadas)
+    },
+    {
+        path: 'compartidos',
+        canActivate: [authGuard],
+        loadComponent: () => import('./features/publicaciones-compartidas/publicaciones-compartidas').then(c => c.PublicacionesCompartidas)
     },
 
     // Rutas de administrador

@@ -9,8 +9,12 @@
         </a>
 
         @if (authService.currentUser()) {
-            <a routerLink="/guardadas" routerLinkActive="active">
-                Publicaiones Guardadas
+            <a routerLink="/guardados" routerLinkActive="active">
+                Guardados
+            </a>
+
+            <a routerLink="/compartidos" routerLinkActive="active">
+                Compartidos
             </a>
 
             <a *appRole="'administrador'" routerLink="/dashboard/usuarios" routerLinkActive="active">

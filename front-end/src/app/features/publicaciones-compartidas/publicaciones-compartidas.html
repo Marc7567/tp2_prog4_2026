@@ -1,0 +1,56 @@
+<main class="shared-page">
+    <header class="shared-header">
+        <h1>Publicaciones Compartidas</h1>
+    </header>
+
+    @if (cargando) {
+        <p class="shared-message">Cargando publicaciones...</p>
+    } @else if (error) {
+        <section class="shared-state">
+            <p class="error-message">{{ error }}</p>
+
+            <button type="button" class="retry-button" (click)="cargarCompartidas()">
+                Reintentar
+            </button>
+        </section>
+    } @else if (publicacionesCompartidas.length === 0) {
+        <section class="shared-state">
+            <h2>Todavia no recibiste publicaciones</h2>
+
+            <p>
+                Cuando alguien comparta una publicacion con vos,
+                aparecera en esta pantalla.
+            </p>
+        </section>
+    } @else {
+        <section class="shared-list">
+            @for (compartida of publicacionesCompartidas; track compartida._id) {
+                <article class="shared-item">
+                    <div class="shared-by">
+                        <div class="shared-by-info">
+                            <strong>
+                                {{ compartida.compartidoPor.nombre }}
+                                {{ compartida.compartidoPor.apellido }}
+                            </strong>
+
+                            <span>
+                                @{{ compartida.compartidoPor.username }}
+                            </span>
+                        </div>
+
+                        <time [attr.datetime]="compartida.createdAt">
+                            Compartido el {{ compartida.createdAt | date:'dd/MM/yyyy HH:mm' }}
+                        </time>
+                    </div>
+
+                    <app-publicacion-detail [publicacion]="compartida.publicacion" />
+                </article>
+            }
+
+            <!-- Botón para volver a Publicaciones -->
+            <button type="button" class="back-button" (click)="volverHome()">
+                Volver al inicio
+            </button>
+        </section>
+    }
+</main>

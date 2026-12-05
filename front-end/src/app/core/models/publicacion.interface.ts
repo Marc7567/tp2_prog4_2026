@@ -32,3 +32,23 @@ export interface RespuestaPublicacionesGuardadas {
     items: Publicacion[];
     total: number;
 }
+
+export interface UsuarioDestinatario {
+    _id: string;
+    nombre: string;
+    apellido: string;
+    username: string;
+    imagenPerfil?: string;
+}
+
+export interface PublicacionCompartida {
+    _id: string;
+    publicacion: Publicacion;
+    createdAt: string;
+    compartidoPor: UsuarioDestinatario;
+}
+
+export interface RespuestaPublicacionesCompartidas {
+    items: PublicacionCompartida[];
+    total: number;
+}
