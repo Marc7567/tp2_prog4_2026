@@ -5,29 +5,47 @@
     </header>
 
     @if (cargando()) {
-        <p class="status" role="status">Cargando publicaciones guardadas...</p>
+        <p class="status" role="status">
+            Cargando publicaciones guardadas...
+        </p>
     } @else if (error()) {
         <div class="status">
             <p class="message error" role="alert">{{ error() }}</p>
-            <button type="button" (click)="cargarGuardadas()">Reintentar</button>
-        </div>
 
+            <button type="button" (click)="cargarGuardadas()">
+                Reintentar
+            </button>
+        </div>
     } @else if (publicaciones().length === 0) {
         <p class="status">
             Todavia no guardaste ninguna publicacion.
         </p>
-
     } @else {
         <div class="saved-feed">
-
             @for (publicacion of publicaciones(); track publicacion._id) {
-                <app-publicacion-detail [publicacion]="publicacion" (guardadoCambiado)="actualizarGuardado($event)" />
+                <app-publicacion-detail
+                    [publicacion]="publicacion"
+                    [accionEnCurso]="accionEnCurso() === publicacion._id"
+                    [mostrarComentarios]="false"
+                    (guardadoCambiado)="actualizarGuardado($event)"
+                    (meGusta)="alternarMeGusta($event)"
+                    (eliminar)="eliminarPublicacion($event)"
+                />
             }
         </div>
     }
 
-    <!-- boton para volver al home -->
-    <button type="button" class="back-button" (click)="volverHome()">
+    @if (errorAccion()) {
+        <p class="message error" role="alert">
+            {{ errorAccion() }}
+        </p>
+    }
+
+    <button
+        type="button"
+        class="back-button"
+        (click)="volverHome()"
+    >
         Volver a publicaciones
     </button>
 </section>

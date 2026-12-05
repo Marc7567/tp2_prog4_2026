@@ -33,10 +33,6 @@ export class Home implements OnInit {
   imagenSeleccionada = signal<File | null>(null);
   accionEnCurso = signal('');
 
-  // Control del modal de eliminacion.
-  publicacionPendienteEliminar = signal<Publicacion | null>(null);
-  eliminando = signal(false);
-
   readonly maxTitulo = 40;
   readonly maxTexto = 300;
 
@@ -297,52 +293,30 @@ export class Home implements OnInit {
     });
   }
 
-  solicitarEliminar(publicacion: Publicacion): void {
-    if (this.accionEnCurso() || this.eliminando()) {
+  // Elimina la publicacion y actualiza el listado.
+  eliminarPublicacion(publicacion: Publicacion): void {
+    if (this.accionEnCurso()) {
       return;
     }
 
-    this.error.set('');
-    this.mensaje.set('');
-    this.publicacionPendienteEliminar.set(publicacion);
-  }
-
-  cancelarEliminar(): void {
-    if (this.eliminando()) {
-      return;
-    }
-
-    this.publicacionPendienteEliminar.set(null);
-  }
-
-  confirmarEliminar(): void {
-    const publicacion = this.publicacionPendienteEliminar();
-
-    if (!publicacion || this.eliminando() || this.accionEnCurso()) {
-      return;
-    }
-
-    this.eliminando.set(true);
     this.accionEnCurso.set(publicacion._id);
     this.error.set('');
     this.mensaje.set('');
 
     this.publicacionesService.eliminar(publicacion._id).subscribe({
       next: () => {
-        this.publicacionPendienteEliminar.set(null);
-        this.eliminando.set(false);
         this.accionEnCurso.set('');
 
         this.mensaje.set('La publicacion se elimino correctamente');
 
-        // Quitamos la publicacion eliminada del listado actual.
+        // Quitamos la publicacion eliminada del listado.
         this.publicaciones.update(lista =>
           lista.filter(item => item._id !== publicacion._id)
         );
 
         this.total.update(cantidad => Math.max(0, cantidad - 1));
 
-        // Si hay mas publicaciones, intentamos completar el listado.
+        // Intentamos completar el listado si quedan resultados.
         if (this.hayMasPublicaciones()) {
           this.cargarMasPublicaciones();
         }
@@ -356,9 +330,8 @@ export class Home implements OnInit {
             : detalle || 'No se pudo eliminar la publicacion'
         );
 
-        this.eliminando.set(false);
+        // Al liberar la accion, el modal vuelve a habilitarse.
         this.accionEnCurso.set('');
-        this.publicacionPendienteEliminar.set(null);
       }
     });
   }

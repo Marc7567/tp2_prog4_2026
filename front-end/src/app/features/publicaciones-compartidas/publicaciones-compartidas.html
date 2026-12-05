@@ -3,9 +3,11 @@
         <h1>Publicaciones Compartidas</h1>
     </header>
 
+    <!-- Muestra un mensaje mientras se consultan los datos. -->
     @if (cargando) {
         <p class="shared-message">Cargando publicaciones...</p>
     } @else if (error) {
+        <!-- Permite volver a intentar la consulta si falla. -->
         <section class="shared-state">
             <p class="error-message">{{ error }}</p>
 
@@ -14,6 +16,7 @@
             </button>
         </section>
     } @else if (publicacionesCompartidas.length === 0) {
+        <!-- Mensaje que aparece cuando el usuario todavia no recibio publicaciones. -->
         <section class="shared-state">
             <h2>Todavia no recibiste publicaciones</h2>
 
@@ -23,31 +26,45 @@
             </p>
         </section>
     } @else {
+    <!-- Lista de publicaciones recibidas. -->
         <section class="shared-list">
+            <!-- Muestra errores producidos al dar Me gusta o eliminar. -->
+            @if (errorAccion) {
+                <p class="error-message" role="alert">
+                    {{ errorAccion }}
+                </p>
+            }
+
+            <!-- Cada elemento representa una accion de compartir recibida. -->
             @for (compartida of publicacionesCompartidas; track compartida._id) {
                 <article class="shared-item">
+                    <!-- Informacion de la persona que compartio la publicacion. -->
                     <div class="shared-by">
                         <div class="shared-by-info">
                             <strong>
-                                {{ compartida.compartidoPor.nombre }}
-                                {{ compartida.compartidoPor.apellido }}
+                                {{ compartida.compartidoPor.nombre }} {{ compartida.compartidoPor.apellido }}
                             </strong>
 
-                            <span>
-                                @{{ compartida.compartidoPor.username }}
-                            </span>
+                            <span>{{ compartida.compartidoPor.username }}</span>
                         </div>
 
+                        <!-- Fecha en que se compartio la publicacion. -->
                         <time [attr.datetime]="compartida.createdAt">
                             Compartido el {{ compartida.createdAt | date:'dd/MM/yyyy HH:mm' }}
                         </time>
                     </div>
 
-                    <app-publicacion-detail [publicacion]="compartida.publicacion" />
+                    <app-publicacion-detail 
+                        [publicacion]="compartida.publicacion"
+                        [accionEnCurso]="accionEnCurso === compartida.publicacion._id" 
+                        [mostrarComentarios]="false"
+                        (meGusta)="alternarMeGusta($event)" 
+                        (eliminar)="eliminarPublicacion($event)" 
+                    />
                 </article>
             }
 
-            <!-- Botón para volver a Publicaciones -->
+            <!-- Permite regresar a la pagina principal. -->
             <button type="button" class="back-button" (click)="volverHome()">
                 Volver al inicio
             </button>

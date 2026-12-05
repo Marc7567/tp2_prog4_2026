@@ -55,13 +55,14 @@ export class PublicacionDetail {
     cargandoDestinatarios = false;
     compartiendo = false;
     mostrarModalExitoCompartir = false;
+    
+    // Control del modal de confirmacion de eliminacion.
+    mostrarModalEliminar = false;
 
     destinatarios: UsuarioDestinatario[] = [];
     destinatarioSeleccionado = '';
     errorCompartir = '';
     mensajeCompartir = '';
-
-
 
     // Comprueba si el usuario actual puede eliminar esta publicacion.
     puedeEliminar(): boolean {
@@ -213,5 +214,29 @@ export class PublicacionDetail {
     cerrarModalExitoCompartir(): void {
         this.mostrarModalExitoCompartir = false;
         this.cdr.detectChanges();
+    }
+
+    // Abre el modal sin eliminar la publicacion.
+    abrirModalEliminar(): void {
+        this.mostrarModalEliminar = true;
+    }
+
+    // Cierra el modal sin realizar ninguna accion.
+    cerrarModalEliminar(): void {
+        if (this.accionEnCurso) {
+            return;
+        }
+
+        this.mostrarModalEliminar = false;
+    }
+
+    // Solicita la eliminacion al componente padre.
+    // El modal permanece abierto hasta que la operacion termine.
+    confirmarEliminar(): void {
+        if (this.accionEnCurso) {
+            return;
+        }
+
+        this.eliminar.emit(this.publicacion);
     }
 }
