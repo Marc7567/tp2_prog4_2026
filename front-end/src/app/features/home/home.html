@@ -88,20 +88,21 @@
 
   <div class="feed">
     <div class="feed-header">
-      <h2>Ultimas publicaciones</h2>
+      <h2>Publicaciones</h2>
 
       <label for="orden">Ordenar por</label>
-      <select 
-        id="orden" 
-        [ngModel]="orden" 
+      <select
+        id="orden"
+        [ngModel]="orden"
         (ngModelChange)="cambiarOrden($event)"
         [ngModelOptions]="{ standalone: true }"
       >
         <option value="fecha">Mas recientes</option>
-        <option value="meGusta">Mas me gusta</option>
+        <option value="meGusta">Mas Me gusta</option>
+        <option value="guardados">Mas guardadas</option>
+        <option value="compartidos">Mas compartidas</option>
       </select>
     </div>
-
 
   @if (cargando()) {
     <p class="status">Cargando publicaciones...</p>
