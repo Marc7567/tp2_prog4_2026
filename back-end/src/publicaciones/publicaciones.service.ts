@@ -461,7 +461,6 @@ export class PublicacionesService {
         };
     }
 
-
     // Devuelve las publicaciones guardadas por el usuario autenticado.
     async listarGuardadas(usuarioId: string) {
         // Verifica que el ID recibido sea valido.
@@ -590,20 +589,21 @@ export class PublicacionesService {
         };
     }
 
+    // Devuelve las publicaciones compartidas.
     async listarCompartidas(usuarioId: string) {
+        // Verifica que el ID del usuario sea valido.
         if (!Types.ObjectId.isValid(usuarioId)) {
             throw new BadRequestException('ID de usuario invalido');
         }
 
+        const idUsuario = new Types.ObjectId(usuarioId);
+
         const items = await this.compartidos.aggregate([
-            {
-                $match: {
-                    destinatario: new Types.ObjectId(usuarioId)
-                }
-            },
-            {
-                $sort: {createdAt: -1}
-            },
+            // Busca las publicaciones compartidas con el usuario actual.
+            {$match: {destinatario: idUsuario}},
+            // Muestra primero las publicaciones compartidas mas recientemente.
+            {$sort: { createdAt: -1 }},
+            // Busca los datos de cada publicacion compartida.
             {
                 $lookup: {
                     from: 'publicacions',
@@ -612,12 +612,10 @@ export class PublicacionesService {
                     as: 'datosPublicacion'
                 }
             },
-            {
-                $unwind: '$datosPublicacion'
-            },
-            {
-                $match: {'datosPublicacion.eliminada': false}
-            },
+            {$unwind: '$datosPublicacion'},
+            // Excluye las publicaciones que fueron eliminadas.
+            {$match: {'datosPublicacion.eliminada': false}},
+            // Busca los datos del usuario que compartio la publicacion.
             {
                 $lookup: {
                     from: 'usuarios',
@@ -626,9 +624,8 @@ export class PublicacionesService {
                     as: 'datosRemitente'
                 }
             },
-            {
-                $unwind: '$datosRemitente'
-            },
+            {$unwind: '$datosRemitente'},
+            // Busca los datos del autor original de la publicacion.
             {
                 $lookup: {
                     from: 'usuarios',
@@ -637,13 +634,14 @@ export class PublicacionesService {
                     as: 'datosAutor'
                 }
             },
-            {
-                $unwind: '$datosAutor'
-            },
+            {$unwind: '$datosAutor'},
+
+            // Construye la respuesta que recibira el frontend.
             {
                 $project: {
                     _id: 1,
                     createdAt: 1,
+
                     publicacion: {
                         _id: '$datosPublicacion._id',
                         titulo: '$datosPublicacion.titulo',
@@ -651,6 +649,8 @@ export class PublicacionesService {
                         imagen: '$datosPublicacion.imagen',
                         createdAt: '$datosPublicacion.createdAt',
                         updatedAt: '$datosPublicacion.updatedAt',
+
+                        // Calcula la cantidad actual de Me gusta.
                         cantidadMeGusta: {
                             $size: {
                                 $ifNull: [
@@ -659,6 +659,21 @@ export class PublicacionesService {
                                 ]
                             }
                         },
+
+                        // Comprueba si el usuario actual ya dio Me gusta.
+                        meGustaUsuario: {
+                            $in: [
+                                idUsuario,
+                                {
+                                    $ifNull: [
+                                        '$datosPublicacion.meGusta',
+                                        []
+                                    ]
+                                }
+                            ]
+                        },
+
+                        // Datos publicos del autor original.
                         autor: {
                             _id: '$datosAutor._id',
                             nombre: '$datosAutor.nombre',
@@ -667,6 +682,8 @@ export class PublicacionesService {
                             imagenPerfil: '$datosAutor.imagenPerfil'
                         }
                     },
+
+                    // Datos de la persona que compartio la publicacion.
                     compartidoPor: {
                         _id: '$datosRemitente._id',
                         nombre: '$datosRemitente.nombre',
@@ -678,6 +695,6 @@ export class PublicacionesService {
             }
         ]).exec();
 
-        return { items, total: items.length};
+        return {items, total: items.length};
     }
 }
